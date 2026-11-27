@@ -1,0 +1,84 @@
+
+@model MAJ_DB.Models.RegisterViewModel
+
+@{
+    ViewData["Title"] = "Crear cuenta";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MAJ_DB | Crear cuenta</title>
+    <link rel="stylesheet" href="~/css/login.css" />
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-card">
+
+            <div class="logo">
+                <span class="logo-icon">M</span>
+                <span>MAJ_DB</span>
+            </div>
+
+            <h2>Crear cuenta</h2>
+            <p>Regístrate para comenzar</p>
+
+            <form asp-controller="Account"
+                  asp-action="Register"
+                  method="post">
+
+                <div asp-validation-summary="ModelOnly"></div>
+
+                <div class="form-group">
+                    <label asp-for="Nombre">Nombre completo</label>
+                    <input asp-for="Nombre"
+                           type="text"
+                           placeholder="Ingresa tu nombre" />
+                    <span asp-validation-for="Nombre"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="Correo">Correo electrónico</label>
+                    <input asp-for="Correo"
+                           type="email"
+                           placeholder="Ingresa tu correo" />
+                    <span asp-validation-for="Correo"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="Password">Contraseña</label>
+                    <input asp-for="Password"
+                           type="password"
+                           placeholder="Crea una contraseña" />
+                    <span asp-validation-for="Password"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="ConfirmarPassword">
+                        Confirmar contraseña
+                    </label>
+                    <input asp-for="ConfirmarPassword"
+                           type="password"
+                           placeholder="Repite tu contraseña" />
+                    <span asp-validation-for="ConfirmarPassword"></span>
+                </div>
+
+                <button type="submit">Crear cuenta</button>
+            </form>
+
+            <p>¿Ya tienes cuenta?
+                <a href="/Account/Login">Inicia sesión</a>
+            </p>
+
+            @if (ViewBag.Mensaje != null)
+            {
+                <p>@ViewBag.Mensaje</p>
+            }
+
+        </div>
+    </div>
+</body>
+</html>

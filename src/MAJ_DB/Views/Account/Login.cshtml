@@ -1,0 +1,76 @@
+@model MAJ_DB.Models.LoginViewModel
+@{
+    ViewData["Title"] = "Iniciar sesión";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MAJ_DB | Iniciar sesión</title>
+<link rel="stylesheet" href="/css/login.css" />
+</head>
+<body>
+
+    <main class="login-container">
+
+        <section class="login-card">
+
+            <div class="logo">
+                <div class="logo-icon">M</div>
+                <h1>MAJ_DB</h1>
+            </div>
+
+            <div class="welcome">
+                <h2>¡Bienvenido!</h2>
+                <p>Ingresa a tu cuenta para continuar</p>
+            </div>
+
+
+<form asp-controller="Account" asp-action="Login" method="post">
+
+    <div asp-validation-summary="ModelOnly"></div>
+
+    <div class="form-group">
+        <label asp-for="Correo">Correo electrónico</label>
+        <input asp-for="Correo" type="email"
+               placeholder="Ingresa tu correo electrónico">
+        <span asp-validation-for="Correo"></span>
+    </div>
+
+    <div class="form-group">
+        <label asp-for="Password">Contraseña</label>
+        <input asp-for="Password" type="password"
+               placeholder="Ingresa tu contraseña">
+        <span asp-validation-for="Password"></span>
+    </div>
+
+    <div class="form-options">
+        <label class="remember">
+            <input asp-for="Recordarme" type="checkbox">
+            Recordarme
+        </label>
+
+        <a href="#">¿Olvidaste tu contraseña?</a>
+    </div>
+
+    <button type="submit" class="login-button">
+        Iniciar sesión
+    </button>
+
+</form>
+
+
+            <p class="register">
+                ¿No tienes una cuenta?
+               <a href="/Account/Register">Crear cuenta</a>
+            </p>
+
+        </section>
+
+    </main>
+
+</body>
+</html>

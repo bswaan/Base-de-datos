@@ -1,0 +1,66 @@
+
+.welcome {
+    margin-bottom: 28px;
+}
+
+.welcome h2 {
+    color: var(--morado);
+    font-size: 25px;
+    margin-bottom: 8px;
+}
+
+.welcome p {
+    color: #64748b;
+}
+
+/* TÍTULO DE CONEXIÓN */
+.main-content > h2 {
+    color: var(--morado);
+    font-size: 20px;
+    margin-bottom: 15px;
+}
+
+/* TARJETA DE CONEXIÓN */
+.connection-card {
+    background-color: var(--blanco);
+    border: 1px solid var(--gris);
+    border-radius: 16px;
+    padding: 25px;
+    max-width: 650px;
+    box-shadow: 0 4px 15px rgba(23, 16, 44, 0.05);
+}
+
+.connection-card h3 {
+    color: var(--morado);
+    font-size: 19px;
+    margin-bottom: 20px;
+}
+
+.connection-card p {
+    margin-bottom: 15px;
+    color: var(--texto);
+}
+
+.status-connected {
+    color: #16834A;
+    font-weight: 700;
+}
+
+.status-disconnected {
+    color: #D93636;
+    font-weight: 700;
+}
+
+/* BOTÓN CERRAR SESIÓN */
+.user-info button {
+    background-color: var(--azul);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 15px;
+    cursor: pointer;
+}
+
+.user-info button:hover {
+    opacity: 0.85;
+}

@@ -1,0 +1,97 @@
+
+@{
+    ViewData["Title"] = "Panel principal";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MAJ_DB | Panel principal</title>
+    <link rel="stylesheet" href="~/css/dashboard.css" />
+</head>
+<body>
+
+    <main class="dashboard">
+
+        <aside class="sidebar">
+            <div class="sidebar-logo">
+                <h2>MAJ_DB</h2>
+            </div>
+
+            <nav class="sidebar-menu">
+                <a href="/Home/Index" class="active">Panel principal</a>
+                <a href="#">Servidores</a>
+                <a href="#">Bases de datos</a>
+                <a href="#">Consultas</a>
+                <a href="#">Respaldos</a>
+                <a href="#">Monitoreo</a>
+                <a href="#">Configuración</a>
+            </nav>
+        </aside>
+
+        <section class="main-content">
+
+            <header class="topbar">
+                <h1>Panel principal</h1>
+
+                <div class="user-info">
+                    <span>@User.Identity?.Name</span>
+
+                    <form asp-controller="Account"
+                          asp-action="Logout"
+                          method="post">
+                        <button type="submit">Cerrar sesión</button>
+                    </form>
+                </div>
+            </header>
+
+            <section class="welcome">
+                <h2>Bienvenido a MAJ_DB</h2>
+                <p>Administración y monitoreo de bases de datos.</p>
+            </section>
+
+            <h2>Conexión al servidor</h2>
+
+            <section class="connection-card">
+
+                <h3>Servidor SQL Server</h3>
+
+                <p>
+                    <strong>Servidor:</strong>
+                    @ViewBag.NombreServidor
+                </p>
+
+                <p>
+                    <strong>Base de datos:</strong>
+                    @ViewBag.NombreBaseDatos
+                </p>
+
+                <p>
+                    <strong>Versión SQL:</strong>
+                    @ViewBag.VersionSQL
+                </p>
+
+                <p>
+                    <strong>Estado:</strong>
+
+                    @if (ViewBag.EstadoConexion == "Conectado")
+                    {
+                        <span class="status-connected">● Conectado</span>
+                    }
+                    else
+                    {
+                        <span class="status-disconnected">● Desconectado</span>
+                    }
+                </p>
+
+            </section>
+
+        </section>
+
+    </main>
+
+</body>
+</html>
