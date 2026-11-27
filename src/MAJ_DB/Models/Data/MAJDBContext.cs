@@ -12,5 +12,6 @@ namespace MAJ_DB.Models.Data
         }
 
         public DbSet<Usuario> Usuarios { get; set; }
+        public DbSet<ConsultaOptimizada> ConsultasOptimizadas { get; set; }
     }
 }

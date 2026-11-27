@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 using MAJ_DB.Models.Data;
+using MAJ_DB.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -17,6 +18,8 @@ builder.Services.AddAuthentication(
 builder.Services.AddDbContext<MAJDBContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("ConexionMAJ_DB")));
+
+builder.Services.AddScoped<OptimizacionService>();
 
 // Construir la aplicación
 var app = builder.Build();
