@@ -12,19 +12,24 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>MAJ_DB | Crear cuenta</title>
-    <link rel="stylesheet" href="~/css/login.css" />
-</head>
+<link rel="stylesheet" href="/css/login.css?v=2" /></head>
 <body>
-    <div class="login-container">
-        <div class="login-card">
+   <main class="login-container register-page">
+    <section class="login-card register-card">
 
-            <div class="logo">
-                <span class="logo-icon">M</span>
-                <span>MAJ_DB</span>
+   <div class="logo">
+    <img src="/images/maj-db-logo.jpeg"
+         alt="Logo MAJ_DB"
+         class="login-logo"
+         width="60"
+         height="60"
+         style="width:60px !important; height:60px !important; max-width:60px !important; object-fit:contain; display:block;" />
+    <h1>MAJ_DB</h1>
+</div>
+            <div class="welcome">
+                <h2>Crear cuenta</h2>
+                <p>Regístrate para comenzar</p>
             </div>
-
-            <h2>Crear cuenta</h2>
-            <p>Regístrate para comenzar</p>
 
             <form asp-controller="Account"
                   asp-action="Register"
@@ -66,10 +71,13 @@
                     <span asp-validation-for="ConfirmarPassword"></span>
                 </div>
 
-                <button type="submit">Crear cuenta</button>
+                <button type="submit" class="login-button">
+                    Crear cuenta
+                </button>
             </form>
 
-            <p>¿Ya tienes cuenta?
+            <p class="register">
+                ¿Ya tienes cuenta?
                 <a href="/Account/Login">Inicia sesión</a>
             </p>
 
@@ -78,7 +86,7 @@
                 <p>@ViewBag.Mensaje</p>
             }
 
-        </div>
-    </div>
+        </section>
+    </main>
 </body>
 </html>

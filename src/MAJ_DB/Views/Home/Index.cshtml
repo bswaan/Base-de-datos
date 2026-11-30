@@ -1,4 +1,6 @@
 
+@model IEnumerable<MAJ_DB.Models.ViewModels.ServidorOverviewViewModel>
+
 @{
     ViewData["Title"] = "Panel principal";
     Layout = null;
@@ -11,25 +13,182 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MAJ_DB | Panel principal</title>
     <link rel="stylesheet" href="~/css/dashboard.css" />
-</head>
-<body>
 
+    <style>
+        .overview-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 22px;
+            margin-top: 20px;
+        }
+
+        .overview-card {
+            background: white;
+            border: 1px solid #C8D4DF;
+            border-radius: 18px;
+            padding: 24px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.04);
+        }
+
+        .overview-card h3 {
+            color: #5275FF;
+            margin-bottom: 18px;
+        }
+
+        .overview-card p {
+            margin: 12px 0;
+            color: #333;
+            overflow-wrap: anywhere;
+        }
+
+        .metric-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-top: 18px;
+        }
+
+        .metric {
+            background: #E8F4FF;
+            padding: 15px;
+            border-radius: 12px;
+        }
+
+        .metric small {
+            display: block;
+            color: #526579;
+            margin-bottom: 7px;
+        }
+
+        .metric strong {
+            font-size: 19px;
+            color: #111;
+        }
+
+        .status-connected {
+            color: #16864A;
+            font-weight: bold;
+        }
+
+        .status-disconnected {
+            color: #D93636;
+            font-weight: bold;
+        }
+
+        .quick-access {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            margin: 20px 0 30px;
+        }
+
+        .quick-access a {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid #C8D4DF;
+            color: #5275FF;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .quick-access a:hover {
+            background: #F4F8FF;
+        }
+
+        /* Health Score */
+        .health-card {
+            margin-top: 20px;
+            padding: 18px;
+            border-radius: 14px;
+            background: #F4F8FF;
+            border: 1px solid #C8D4DF;
+        }
+
+        .health-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .health-header strong {
+            font-size: 17px;
+            color: #111;
+        }
+
+        .health-score {
+            font-size: 25px;
+            font-weight: bold;
+        }
+
+        .health-bar {
+            width: 100%;
+            height: 12px;
+            background: #DDE5ED;
+            border-radius: 20px;
+            overflow: hidden;
+        }
+
+        .health-fill {
+            height: 100%;
+            border-radius: 20px;
+            transition: width 0.3s ease;
+        }
+
+        .health-healthy {
+            color: #16864A;
+        }
+
+        .health-fill-healthy {
+            background: #16864A;
+        }
+
+        .health-warning {
+            color: #C58A00;
+        }
+
+        .health-fill-warning {
+            background: #E5A900;
+        }
+
+        .health-critical {
+            color: #D93636;
+        }
+
+        .health-fill-critical {
+            background: #D93636;
+        }
+
+        .health-unknown {
+            color: #777;
+        }
+    </style>
+</head>
+
+<body>
     <main class="dashboard">
 
         <aside class="sidebar">
+
             <div class="sidebar-logo">
+                <img src="~/images/maj-db-logo.jpeg"
+                     alt="Logo MAJ_DB"
+                     class="logo-img" />
                 <h2>MAJ_DB</h2>
             </div>
 
             <nav class="sidebar-menu">
                 <a href="/Home/Index" class="active">Panel principal</a>
-                <a href="#">Servidores</a>
-                <a href="#">Bases de datos</a>
+                <a href="/Servidores/Index">Servidores</a>
+                <a href="/Servidores/Index">Bases de datos</a>
                 <a href="#">Consultas</a>
                 <a href="#">Respaldos</a>
                 <a href="#">Monitoreo</a>
                 <a href="#">Configuración</a>
             </nav>
+
         </aside>
 
         <section class="main-content">
@@ -53,45 +212,219 @@
                 <p>Administración y monitoreo de bases de datos.</p>
             </section>
 
-            <h2>Conexión al servidor</h2>
+            <h2>Acceso rápido</h2>
 
-            <section class="connection-card">
-
-                <h3>Servidor SQL Server</h3>
-
-                <p>
-                    <strong>Servidor:</strong>
-                    @ViewBag.NombreServidor
-                </p>
-
-                <p>
-                    <strong>Base de datos:</strong>
-                    @ViewBag.NombreBaseDatos
-                </p>
-
-                <p>
-                    <strong>Versión SQL:</strong>
-                    @ViewBag.VersionSQL
-                </p>
-
-                <p>
-                    <strong>Estado:</strong>
-
-                    @if (ViewBag.EstadoConexion == "Conectado")
-                    {
-                        <span class="status-connected">● Conectado</span>
-                    }
-                    else
-                    {
-                        <span class="status-disconnected">● Desconectado</span>
-                    }
-                </p>
-
+            <section class="quick-access">
+                <a href="/Servidores/Index">Servidores registrados</a>
+                <a href="/Servidores/Index">Administración de bases de datos</a>
+                <a href="#">Monitoreo</a>
+                <a href="#">Consultas optimizadas</a>
             </section>
 
+            <h2>Overview por instancia</h2>
+
+            <p>Información general y métricas de los servidores registrados.</p>
+
+            @if (Model.Any())
+            {
+                <section class="overview-grid">
+
+                    @foreach (var servidor in Model)
+                    {
+                        <article class="overview-card">
+
+                            <h3>@servidor.Alias</h3>
+
+                            <p>
+                                <strong>Servidor:</strong>
+                                @servidor.Servidor
+                            </p>
+
+                            <p>
+                                <strong>Plataforma:</strong>
+                                @servidor.Plataforma
+                            </p>
+
+                            <p>
+                                <strong>Host:</strong>
+                                @(string.IsNullOrEmpty(servidor.Host)
+                                    ? "No disponible"
+                                    : servidor.Host)
+                            </p>
+
+                            <p>
+                                <strong>Versión del motor:</strong>
+                                @(string.IsNullOrEmpty(servidor.VersionMotor)
+                                    ? "No disponible"
+                                    : servidor.VersionMotor)
+                            </p>
+
+                            <p>
+                                <strong>Sistema operativo:</strong>
+                                @(string.IsNullOrEmpty(servidor.SistemaOperativo)
+                                    ? "No disponible"
+                                    : servidor.SistemaOperativo)
+                            </p>
+
+                            <p>
+                                <strong>Dirección IP:</strong>
+                                @servidor.DireccionIP
+                            </p>
+
+                            <p>
+                                <strong>Estado del monitoreo:</strong>
+
+                                @if (servidor.EstadoMonitoreo == "Conectado")
+                                {
+                                    <span class="status-connected">● Conectado</span>
+                                }
+                                else
+                                {
+                                    <span class="status-disconnected">● Desconectado</span>
+                                }
+                            </p>
+
+                            <p>
+                                <strong>Último chequeo:</strong>
+                                @(servidor.UltimoChequeo?.ToString("dd/MM/yyyy HH:mm:ss")
+                                    ?? "Sin registro")
+                            </p>
+
+                            <div class="metric-grid">
+
+                                <div class="metric">
+                                    <small>Procesadores lógicos</small>
+                                    <strong>
+                                        @(servidor.ProcesadoresLogicos?.ToString() ?? "N/D")
+                                    </strong>
+                                </div>
+
+                                <div class="metric">
+                                    <small>Planificadores CPU</small>
+                                    <strong>
+                                        @(servidor.PlanificadoresCPU?.ToString() ?? "N/D")
+                                    </strong>
+                                </div>
+
+                                <div class="metric">
+                                    <small>RAM total</small>
+                                    <strong>
+                                        @(servidor.RAMTotalMB?.ToString("N2") ?? "N/D") MB
+                                    </strong>
+                                </div>
+
+                                <div class="metric">
+                                    <small>RAM disponible</small>
+                                    <strong>
+                                        @(servidor.RAMDisponibleMB?.ToString("N2") ?? "N/D") MB
+                                    </strong>
+                                </div>
+
+                                <div class="metric">
+                                    <small>RAM utilizada por SQL Server</small>
+                                    <strong>
+                                        @(servidor.RAMUtilizadaSQLServerMB?.ToString("N2") ?? "N/D") MB
+                                    </strong>
+                                </div>
+
+                                <div class="metric">
+                                    <small>Almacenamiento de volúmenes</small>
+                                    <strong>
+                                        @(servidor.AlmacenamientoAsignadoMB?.ToString("N2") ?? "N/D") MB
+                                    </strong>
+                                </div>
+
+                                <div class="metric">
+                                    <small>Almacenamiento utilizado</small>
+                                    <strong>
+                                        @(servidor.AlmacenamientoUtilizadoMB?.ToString("N2") ?? "N/D") MB
+                                    </strong>
+                                </div>
+
+                                <div class="metric">
+                                    <small>Almacenamiento disponible</small>
+                                    <strong>
+                                        @(servidor.AlmacenamientoDisponibleMB?.ToString("N2") ?? "N/D") MB
+                                    </strong>
+                                </div>
+
+                            </div>
+
+                            <p>
+                                <strong>Hora de arranque:</strong>
+                                @(servidor.HoraArranque?.ToString("dd/MM/yyyy HH:mm")
+                                    ?? "Pendiente de consulta")
+                            </p>
+
+                            @{
+                                var health = servidor.HealthScore;
+                                var healthClass = "health-unknown";
+                                var fillClass = "";
+                                var healthLabel = "Sin datos";
+                                var healthWidth = 0;
+
+                                if (health.HasValue)
+                                {
+                                    healthWidth = (int)Math.Clamp(health.Value, 0, 100);
+
+                                    if (health.Value >= 80)
+                                    {
+                                        healthClass = "health-healthy";
+                                        fillClass = "health-fill-healthy";
+                                        healthLabel = "Saludable";
+                                    }
+                                    else if (health.Value >= 50)
+                                    {
+                                        healthClass = "health-warning";
+                                        fillClass = "health-fill-warning";
+                                        healthLabel = "Precaución";
+                                    }
+                                    else
+                                    {
+                                        healthClass = "health-critical";
+                                        fillClass = "health-fill-critical";
+                                        healthLabel = "Crítico";
+                                    }
+                                }
+                            }
+
+                            <div class="health-card">
+                                <div class="health-header">
+                                    <strong>Health Score</strong>
+
+                                    <span class="health-score @healthClass">
+                                        @(health.HasValue
+                                            ? $"{health.Value:N0}/100"
+                                            : "N/D")
+                                    </span>
+                                </div>
+
+                                <div class="health-bar">
+                                    <div class="health-fill @fillClass"
+                                         style="width: @(healthWidth)%;">
+                                    </div>
+                                </div>
+
+                                <p class="@healthClass">
+                                    <strong>Estado:</strong> @healthLabel
+                                </p>
+                            </div>
+
+                        </article>
+                    }
+
+                </section>
+            }
+            else
+            {
+                <section class="overview-card">
+                    <h3>No hay instancias registradas</h3>
+                    <p>Registra un servidor para comenzar a consultar sus métricas.</p>
+                    <a href="/Servidores/Index">Ir a servidores</a>
+                </section>
+            }
+
         </section>
-
     </main>
-
 </body>
 </html>

@@ -1,4 +1,12 @@
-
+/* PALETA DE COLORES MAJ_DB */
+:root {
+    --fondo: #E8F4FF;
+    --blanco: #FFFFFF;
+    --gris: #C8D4DF;
+    --azul: #5275FF;
+    --morado: #17102C;
+    --texto: #111111;
+}
 .welcome {
     margin-bottom: 28px;
 }
@@ -63,4 +71,148 @@
 
 .user-info button:hover {
     opacity: 0.85;
+}
+/* LOGO MAJ_DB */
+.sidebar-logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 35px;
+    padding: 10px;
+}
+
+.logo-img {
+    width: 55px;
+    height: 55px;
+    object-fit: contain;
+    background-color: white;
+    border-radius: 12px;
+    padding: 3px;
+}
+
+.sidebar-logo h2 {
+    color: white;
+    font-size: 23px;
+}
+
+/* =================================
+   ESTRUCTURA GENERAL DEL DASHBOARD
+================================= */
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background-color: #E8F4FF;
+    color: var(--texto);
+}
+
+.dashboard {
+    display: flex;
+    min-height: 100vh;
+}
+
+/* =================================
+   MENÚ LATERAL
+================================= */
+
+.sidebar {
+    width: 250px;
+    min-width: 250px;
+   background-color: #E8F4FF;
+    padding: 25px 15px;
+    display: flex;
+    flex-direction: column;
+}
+
+.sidebar-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.sidebar-menu a {
+    display: block;
+    padding: 13px 15px;
+color: #5275FF;    text-decoration: none;
+    border-radius: 8px;
+    transition: background-color 0.2s;
+}
+
+.sidebar-menu a:hover,
+.sidebar-menu a.active {
+    background-color: var(--azul);
+    color: white;
+}
+
+/* =================================
+   CONTENIDO PRINCIPAL
+================================= */
+
+.main-content {
+    flex: 1;
+    min-width: 0;
+    padding: 30px;
+}
+
+/* =================================
+   BARRA SUPERIOR
+================================= */
+
+.topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 35px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--gris);
+}
+
+.topbar h1 {
+    color: var(--morado);
+    font-size: 26px;
+    margin: 0;
+}
+
+.user-info {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.user-info form {
+    margin: 0;
+}
+
+/* =================================
+   RESPONSIVE
+================================= */
+
+@media (max-width: 768px) {
+    .dashboard {
+        flex-direction: column;
+    }
+
+    .sidebar {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .sidebar-menu {
+        flex-direction: row;
+        flex-wrap: wrap;
+    }
+
+    .main-content {
+        padding: 20px;
+    }
+
+    .topbar {
+        align-items: flex-start;
+        flex-direction: column;
+    }
 }

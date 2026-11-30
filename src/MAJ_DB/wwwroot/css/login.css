@@ -1,4 +1,8 @@
 
+/* =================================
+   CONFIGURACIÓN GENERAL
+================================= */
+
 * {
     margin: 0;
     padding: 0;
@@ -11,79 +15,93 @@ body {
     color: #111111;
 }
 
+/* =================================
+   CONTENEDOR Y TARJETA
+================================= */
+
 .login-container {
     min-height: 100vh;
     display: flex;
     justify-content: center;
     align-items: center;
-    padding: 25px;
+    padding: 12px;
 }
 
 .login-card {
     width: 100%;
     max-width: 440px;
     background: #FFFFFF;
-    padding: 45px 40px;
+    padding: 20px 32px;
     border-radius: 20px;
     box-shadow: 0 8px 30px rgba(23, 16, 44, 0.08);
+    margin: auto;
 }
+
+/* =================================
+   LOGO MAJ_DB
+================================= */
 
 .logo {
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 12px;
-    margin-bottom: 35px;
+    gap: 7px;
+    margin-bottom: 12px;
 }
 
-.logo-icon {
-    width: 45px;
-    height: 45px;
-    background: #5275FF;
-    color: white;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 12px;
-    font-size: 25px;
-    font-weight: bold;
+.logo img.login-logo {
+    display: block;
+    width: 60px;
+    height: 60px;
+    object-fit: contain;
 }
 
 .logo h1 {
-    font-size: 25px;
-    color: #17102C;
+    font-size: 24px;
+    color: #5275FF;
+    margin: 0;
 }
+
+/* =================================
+   BIENVENIDA
+================================= */
 
 .welcome {
     text-align: center;
-    margin-bottom: 30px;
+    margin-bottom: 16px;
 }
 
 .welcome h2 {
-    font-size: 27px;
-    margin-bottom: 10px;
+    font-size: 24px;
+    margin-bottom: 5px;
     color: #17102C;
 }
 
 .welcome p {
     color: #777777;
-    font-size: 14px;
+    font-size: 13px;
 }
 
+/* =================================
+   FORMULARIO
+================================= */
+
 .form-group {
-    margin-bottom: 22px;
+    margin-bottom: 10px;
 }
 
 .form-group label {
     display: block;
-    margin-bottom: 9px;
-    font-size: 14px;
+    margin-bottom: 5px;
+    font-size: 13px;
     font-weight: bold;
 }
 
 .form-group input {
     width: 100%;
-    padding: 14px;
+    height: 40px;
+    padding: 9px 12px;
     border: 1px solid #C8D4DF;
     border-radius: 9px;
     outline: none;
@@ -94,12 +112,16 @@ body {
     border-color: #5275FF;
 }
 
+/* =================================
+   OPCIONES DEL LOGIN
+================================= */
+
 .form-options {
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 8px;
-    margin-bottom: 25px;
+    margin-bottom: 16px;
     font-size: 12px;
 }
 
@@ -111,63 +133,208 @@ body {
 
 .form-options a,
 .register a {
-    color: #5275FF;
+    color: #02050e;
     text-decoration: none;
 }
 
+.form-options a:hover,
+.register a:hover {
+    text-decoration: underline;
+}
+
+/* =================================
+   BOTÓN
+================================= */
+
 .login-button {
     width: 100%;
-    padding: 15px;
+    padding: 12px;
     background: #5275FF;
     color: white;
     border: none;
     border-radius: 10px;
-    font-size: 15px;
+    font-size: 14px;
     font-weight: bold;
     cursor: pointer;
+    transition: background 0.2s;
 }
 
 .login-button:hover {
-    background: #17102C;
+    background: #405EDB;
 }
+
+/* =================================
+   REGISTRO
+================================= */
 
 .register {
     text-align: center;
-    margin-top: 25px;
-    font-size: 13px;
+    margin-top: 13px;
+    font-size: 12px;
     color: #777777;
 }
 
+/* =================================
+   MENSAJES DE VALIDACIÓN
+================================= */
+
+.field-validation-error,
+.validation-summary-errors {
+    color: #D93636;
+    font-size: 12px;
+}
+
+.validation-summary-errors {
+    margin-bottom: 10px;
+}
+
+/* =================================
+   PANTALLAS PEQUEÑAS
+================================= */
+
 @media (max-width: 480px) {
+    .login-container {
+        padding: 10px;
+    }
+
     .login-card {
-        padding: 35px 25px;
+        padding: 20px;
     }
 
     .form-options {
         flex-wrap: wrap;
     }
 }
-/* Ajuste para evitar el desplazamiento */
-.login-container {
-    min-height: 100vh;
-    height: 100vh;
-    padding: 15px;
-    overflow: hidden;
+
+/* =================================
+   PANTALLAS CON POCA ALTURA
+================================= */
+
+@media (max-height: 780px) {
+    .login-card {
+        padding-top: 14px;
+        padding-bottom: 14px;
+    }
+
+    .logo img.login-logo {
+        width: 48px;
+        height: 48px;
+    }
+
+    .logo {
+        margin-bottom: 8px;
+    }
+
+    .welcome {
+        margin-bottom: 10px;
+    }
+
+    .form-group {
+        margin-bottom: 7px;
+    }
+
+    .form-group input {
+        height: 36px;
+    }
+
+    .register {
+        margin-top: 9px;
+    }
 }
 
-.login-card {
-    padding: 30px 35px;
+/* =================================
+   AJUSTE EXCLUSIVO PARA REGISTRO
+   TODO EN UNA SOLA PANTALLA
+================================= */
+
+/* =================================
+   REGISTRO: DISEÑO COMPACTO
+================================= */
+
+.register-page {
+    height: 100vh;
+    min-height: 0;
+    padding: 8px;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.register-card {
+    width: 100%;
+    max-width: 450px;
+    padding: 12px 30px;
     margin: auto;
 }
 
-.logo {
-    margin-bottom: 15px;
+.register-card .login-logo {
+    display: block;
+    width: 55px;
+    height: 55px;
+    object-fit: contain;
+    margin: 0 auto 5px;
 }
 
-.welcome {
-    margin-bottom: 20px;
+.register-card .welcome {
+    margin-bottom: 12px;
 }
 
-.form-group {
-    margin-bottom: 15px;
+.register-card .welcome h2 {
+    font-size: 23px;
+    margin-bottom: 4px;
+}
+
+.register-card .welcome p {
+    font-size: 13px;
+}
+
+.register-card .form-group {
+    margin-bottom: 8px;
+}
+
+.register-card .form-group label {
+    font-size: 12px;
+    margin-bottom: 4px;
+}
+
+.register-card .form-group input {
+    height: 36px;
+    padding: 7px 10px;
+    font-size: 13px;
+}
+
+.register-card .login-button {
+    height: 38px;
+    padding: 8px;
+    font-size: 13px;
+    margin-top: 2px;
+}
+
+.register-card .register {
+    margin-top: 9px;
+    font-size: 12px;
+}
+
+.register-card .field-validation-valid {
+    display: none;
+}
+
+.register-card .field-validation-error {
+    display: block;
+    color: #8427b3;
+    font-size: 10px;
+    margin-top: 2px;
+}
+
+.register-card .validation-summary-errors {
+    color: #8427b3;
+    font-size: 11px;
+    margin-bottom: 5px;
+}
+.register-card .logo h1 {
+    color: #000000;
+}
+.register-card .welcome h2 {
+    color: #5275FF;
 }

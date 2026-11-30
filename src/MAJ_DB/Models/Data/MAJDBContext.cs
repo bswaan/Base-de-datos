@@ -11,6 +11,10 @@ namespace MAJ_DB.Models.Data
         {
         }
 
+        // Usuarios registrados en MAJ_DB
         public DbSet<Usuario> Usuarios { get; set; }
+
+        // Instancias de SQL Server administradas
+        public DbSet<InstanciaServidor> InstanciasServidor { get; set; }
     }
 }
