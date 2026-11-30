@@ -1,35 +1,37 @@
+using System.Text.RegularExpressions;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using MAJ_DB.Models;
 using MAJ_DB.Models.Data;
-using System.Text.RegularExpressions;
 
 namespace MAJ_DB.Services
 {
     public class OptimizacionService
     {
         private readonly MAJDBContext _context;
-        private readonly string _connectionString;
+        private readonly string _connectionStringBase;
 
         public OptimizacionService(MAJDBContext context, IConfiguration configuration)
         {
             _context = context;
-            _connectionString = configuration.GetConnectionString("ConexionMAJ_DB") 
-                ?? throw new InvalidOperationException("No se encontró la cadena ConexionMAJ_DB.");
+            _connectionStringBase = configuration.GetConnectionString("ConexionMAJ_DB")
+                ?? throw new InvalidOperationException("No se encontró la cadena de conexión.");
         }
 
-        // Obtiene las bases de datos de usuario del servidor (excluyendo las del sistema)
         public async Task<List<string>> ObtenerBasesDeDatosAsync()
         {
             var bases = new List<string>();
-            using var conn = new SqlConnection(_connectionString);
+            await using var conn = new SqlConnection(_connectionStringBase);
             await conn.OpenAsync();
 
-            var cmd = new SqlCommand(
-                "SELECT name FROM sys.databases WHERE database_id > 4 AND state_desc = 'ONLINE' ORDER BY name;",
-                conn);
+            const string sql = @"
+                SELECT name 
+                FROM sys.databases 
+                WHERE database_id > 4 AND state_desc = 'ONLINE'
+                ORDER BY name;";
 
-            using var reader = await cmd.ExecuteReaderAsync();
+            await using var cmd = new SqlCommand(sql, conn);
+            await using var reader = await cmd.ExecuteReaderAsync();
             while (await reader.ReadAsync())
             {
                 bases.Add(reader.GetString(0));
@@ -37,147 +39,194 @@ namespace MAJ_DB.Services
             return bases;
         }
 
-        // Analiza los procedimientos almacenados y tablas sin índices de la BD elegida
-        public async Task<int> EjecutarAnalisisAsync(string baseDatos)
+        public async Task<(int TotalAnalizados, int ConHallazgos)> EjecutarAnalisisAsync(string baseDatos)
         {
-            var hallazgosNuevos = new List<ConsultaOptimizada>();
-            var builder = new SqlConnectionStringBuilder(_connectionString)
+            if (string.IsNullOrWhiteSpace(baseDatos) || !Regex.IsMatch(baseDatos, @"^[a-zA-Z0-9_\-\.]+$"))
+                throw new ArgumentException("El nombre de la base de datos contiene caracteres no permitidos.");
+
+            // Validar que la BD exista realmente en el servidor (evita inyección o nombres arbitrarios)
+            var basesValidas = await ObtenerBasesDeDatosAsync();
+            var bdConfirmada = basesValidas.FirstOrDefault(b => b.Equals(baseDatos.Trim(), StringComparison.OrdinalIgnoreCase))
+                ?? throw new KeyNotFoundException("La base de datos seleccionada no existe o no está disponible.");
+
+            var builder = new SqlConnectionStringBuilder(_connectionStringBase)
             {
-                InitialCatalog = baseDatos
+                InitialCatalog = bdConfirmada,
+                ConnectTimeout = 10
             };
 
-            using var conn = new SqlConnection(builder.ConnectionString);
+            var hallazgosNuevos = new List<ConsultaOptimizada>();
+            int totalObjetosRevisados = 0;
+
+            await using var conn = new SqlConnection(builder.ConnectionString);
             await conn.OpenAsync();
 
-            string instancia = conn.DataSource;
-
-            // 1. Analizar Stored Procedures reales de la base seleccionada
-            string sqlProcs = @"
-                SELECT SCHEMA_NAME(p.schema_id) + '.' + p.name AS NombreObjeto,
-                       m.definition AS CodigoSQL
+            // 1. Analizar Stored Procedures (Heurísticas SQL)
+            const string sqlProcs = @"
+                SELECT SCHEMA_NAME(p.schema_id) + '.' + p.name AS NombreSP, m.definition
                 FROM sys.procedures p
                 INNER JOIN sys.sql_modules m ON p.object_id = m.object_id
-                WHERE p.is_ms_shipped = 0;";
+                WHERE p.is_ms_shipped = 0 AND m.definition IS NOT NULL;";
 
-            using (var cmd = new SqlCommand(sqlProcs, conn))
-            using (var reader = await cmd.ExecuteReaderAsync())
+            await using (var cmd = new SqlCommand(sqlProcs, conn))
+            await using (var reader = await cmd.ExecuteReaderAsync())
             {
                 while (await reader.ReadAsync())
                 {
-                    string nombreObj = reader.GetString(0);
-                    string codigoSql = reader.IsDBNull(1) ? string.Empty : reader.GetString(1);
-
-                    var resultado = EvaluarHeuristicasSQL(codigoSql, nombreObj);
-                    if (resultado != null)
-                    {
-                        hallazgosNuevos.Add(new ConsultaOptimizada
-                        {
-                            InstanciaNombre = instancia,
-                            BaseDatos = baseDatos,
-                            NombreObjeto = nombreObj,
-                            TipoObjeto = "Stored Procedure",
-                            ConsultaOriginal = codigoSql.Trim(),
-                            HallazgoHeuristico = resultado.Value.Hallazgo,
-                            SugerenciaOptimizacion = resultado.Value.Sugerencia,
-                            PorcentajeMejoraEstimada = resultado.Value.Porcentaje,
-                            TipoMetrica = "Estimación heurística (análisis estático)",
-                            FechaAnalisis = DateTime.Now
-                        });
-                    }
+                    totalObjetosRevisados++;
+                    string nombreSp = reader.GetString(0);
+                    string definicion = reader.GetString(1);
+                    hallazgosNuevos.Add(EvaluarProcedimiento(bdConfirmada, nombreSp, definicion));
                 }
             }
 
-            // 2. Detectar tablas sin índice clusterizado (Heaps) que provocan Table Scans
-            string sqlHeaps = @"
-                SELECT SCHEMA_NAME(t.schema_id) + '.' + t.name AS TablaNombre
+            // 2. Analizar Tablas sin índice clusterizado (Heaps)
+            const string sqlHeaps = @"
+                SELECT SCHEMA_NAME(t.schema_id) + '.' + t.name AS NombreTabla
                 FROM sys.tables t
                 INNER JOIN sys.indexes i ON t.object_id = i.object_id
-                WHERE i.type = 0 AND t.is_ms_shipped = 0;";
+                WHERE t.is_ms_shipped = 0 AND i.index_id = 0;";
 
-            using (var cmdHeaps = new SqlCommand(sqlHeaps, conn))
-            using (var readerHeaps = await cmdHeaps.ExecuteReaderAsync())
+            await using (var cmd = new SqlCommand(sqlHeaps, conn))
+            await using (var reader = await cmd.ExecuteReaderAsync())
             {
-                while (await readerHeaps.ReadAsync())
+                while (await reader.ReadAsync())
                 {
-                    string tabla = readerHeaps.GetString(0);
+                    totalObjetosRevisados++;
+                    string tabla = reader.GetString(0);
                     hallazgosNuevos.Add(new ConsultaOptimizada
                     {
-                        InstanciaNombre = instancia,
-                        BaseDatos = baseDatos,
+                        BaseDatos = bdConfirmada,
                         NombreObjeto = $"Tabla Heap: {tabla}",
                         TipoObjeto = "Estructura de Tabla",
-                        ConsultaOriginal = $"SELECT * FROM {tabla} -- Escaneo completo de tabla (Table Scan)",
-                        HallazgoHeuristico = "La tabla no posee índice clusterizado (Heap), lo que fuerza lecturas secuenciales completas.",
-                        SugerenciaOptimizacion = $"ALTER TABLE {tabla} ADD CONSTRAINT PK_{tabla.Replace(".", "_")} PRIMARY KEY CLUSTERED (Id);",
-                        PorcentajeMejoraEstimada = 35.00m,
-                        TipoMetrica = "Estimación heurística (estructura)",
+                        ConsultaOriginal = $"SELECT * FROM {tabla} -- Lectura secuencial completa (Table Scan)",
+                        HallazgoHeuristico = "La tabla carece de índice clusterizado (Heap), obligando al motor a realizar escaneos completos.",
+                        SugerenciaOptimizacion = $"-- Definir llave primaria o índice clusterizado en la columna clave:\nALTER TABLE {tabla} ADD CONSTRAINT PK_{tabla.Replace(".", "_")} PRIMARY KEY CLUSTERED (Id);",
+                        PorcentajeMejoraEstimada = 35m,
+                        TipoMetrica = "Estimado (Heurística estructural)",
                         FechaAnalisis = DateTime.Now
                     });
                 }
             }
 
-            if (hallazgosNuevos.Count > 0)
-            {
-                // Limpiar análisis previos de esa misma BD para evitar duplicados al re-analizar
-                var previos = _context.ConsultasOptimizadas.Where(c => c.BaseDatos == baseDatos);
-                _context.ConsultasOptimizadas.RemoveRange(previos);
+            // 3. Nueva heurística: Estadísticas desactualizadas (> 30 días) mediante sys.stats y STATS_DATE
+            const string sqlStats = @"
+                SELECT DISTINCT
+                    SCHEMA_NAME(t.schema_id) + '.' + t.name AS NombreTabla,
+                    s.name AS NombreEstadistica,
+                    STATS_DATE(s.object_id, s.stats_id) AS UltimaActualizacion
+                FROM sys.tables t
+                INNER JOIN sys.stats s ON t.object_id = s.object_id
+                WHERE t.is_ms_shipped = 0
+                  AND STATS_DATE(s.object_id, s.stats_id) IS NOT NULL
+                  AND DATEDIFF(DAY, STATS_DATE(s.object_id, s.stats_id), GETDATE()) > 30;";
 
+            await using (var cmd = new SqlCommand(sqlStats, conn))
+            await using (var reader = await cmd.ExecuteReaderAsync())
+            {
+                while (await reader.ReadAsync())
+                {
+                    totalObjetosRevisados++;
+                    string tabla = reader.GetString(0);
+                    string stat = reader.GetString(1);
+                    DateTime fechaStat = reader.GetDateTime(2);
+
+                    hallazgosNuevos.Add(new ConsultaOptimizada
+                    {
+                        BaseDatos = bdConfirmada,
+                        NombreObjeto = $"Estadísticas: {tabla} ({stat})",
+                        TipoObjeto = "Estadísticas de Índice",
+                        ConsultaOriginal = $"-- Última actualización de estadísticas: {fechaStat:dd/MM/yyyy}",
+                        HallazgoHeuristico = $"Las estadísticas '{stat}' tienen más de 30 días sin actualizarse, lo que puede inducir planes de ejecución subóptimos.",
+                        SugerenciaOptimizacion = $"UPDATE STATISTICS {tabla} [{stat}] WITH FULLSCAN;",
+                        PorcentajeMejoraEstimada = 20m,
+                        TipoMetrica = "Estimado (Heurística de estadísticas)",
+                        FechaAnalisis = DateTime.Now
+                    });
+                }
+            }
+
+            // Limpiar historial previo de esa misma BD y guardar los nuevos resultados
+            var previos = _context.ConsultasOptimizadas.Where(c => c.BaseDatos == bdConfirmada);
+            _context.ConsultasOptimizadas.RemoveRange(previos);
+
+            if (hallazgosNuevos.Any())
+            {
                 await _context.ConsultasOptimizadas.AddRangeAsync(hallazgosNuevos);
                 await _context.SaveChangesAsync();
             }
 
-            return hallazgosNuevos.Count;
+            int conHallazgos = hallazgosNuevos.Count(h => h.PorcentajeMejoraEstimada > 0);
+            return (totalObjetosRevisados, conHallazgos);
         }
 
-        private (string Hallazgo, string Sugerencia, decimal Porcentaje)? EvaluarHeuristicasSQL(string sql, string nombreObjeto)
+        private static ConsultaOptimizada EvaluarProcedimiento(string baseDatos, string nombreSp, string sql)
         {
-            if (string.IsNullOrWhiteSpace(sql)) return null;
-
-            string upperSql = sql.ToUpperInvariant();
             var problemas = new List<string>();
             var recomendaciones = new List<string>();
             decimal mejora = 0m;
 
-            // Regla 1: Uso de SELECT *
-            if (Regex.IsMatch(upperSql, @"SELECT\s+\*"))
+            if (Regex.IsMatch(sql, @"SELECT\s+\*", RegexOptions.IgnoreCase))
             {
-                problemas.Add("Uso de SELECT * recupera columnas innecesarias y aumenta I/O.");
-                recomendaciones.Add("-- Reemplazar SELECT * especificando únicamente las columnas requeridas.");
-                mejora += 15m;
-            }
-
-            // Regla 2: Comodín inicial en LIKE '%...'
-            if (Regex.IsMatch(upperSql, @"LIKE\s+['""]%"))
-            {
-                problemas.Add("Filtro LIKE con comodín inicial ('%...') invalida el uso de índices (Index Seek).");
-                recomendaciones.Add("-- Evitar '%' al inicio del patrón (usar 'texto%') o implementar índice Full-Text.");
+                problemas.Add("Uso de SELECT * (recupera columnas innecesarias y aumenta I/O).");
+                recomendaciones.Add("Reemplazar SELECT * por los nombres explícitos de las columnas requeridas.");
                 mejora += 25m;
             }
 
-            // Regla 3: UPDATE o DELETE sin cláusula WHERE
-            if ((upperSql.Contains("UPDATE ") || upperSql.Contains("DELETE ")) && !upperSql.Contains("WHERE "))
+            if (Regex.IsMatch(sql, @"LIKE\s+N?'%", RegexOptions.IgnoreCase) ||
+                Regex.IsMatch(sql, @"LIKE\s+'%'\s*\+", RegexOptions.IgnoreCase))
             {
-                problemas.Add("Sentencia UPDATE/DELETE sin cláusula WHERE afecta toda la tabla y bloquea registros.");
-                recomendaciones.Add("-- Agregar condición WHERE acotada por llave primaria o índice.");
-                mejora += 30m;
-            }
-
-            // Regla 4: Múltiples INNER JOIN sin sugerencia de índice
-            int cantidadJoins = Regex.Matches(upperSql, @"\bJOIN\b").Count;
-            if (cantidadJoins >= 2)
-            {
-                problemas.Add($"Consulta con {cantidadJoins} operaciones JOIN; requiere índices en llaves foráneas.");
-                recomendaciones.Add("-- Verificar creación de índices NONCLUSTERED en las columnas de cruce (ON).");
+                problemas.Add("Filtro LIKE con comodín inicial ('%...') que impide usar índices (Index Seek).");
+                recomendaciones.Add("Evitar '%' al inicio o implementar índice Full-Text Search.");
                 mejora += 20m;
             }
 
-            if (problemas.Count == 0) return null;
+            if (Regex.IsMatch(sql, @"\b(UPDATE|DELETE)\b(?![\s\S]*\bWHERE\b)", RegexOptions.IgnoreCase))
+            {
+                problemas.Add("Sentencia UPDATE/DELETE sin cláusula WHERE explícita.");
+                recomendaciones.Add("Agregar una cláusula WHERE indexada para acotar el bloqueo de filas.");
+                mejora += 30m;
+            }
 
-            return (
-                string.Join(" ", problemas),
-                string.Join("\n", recomendaciones),
-                Math.Min(mejora, 85m)
-            );
+            int conteoJoins = Regex.Matches(sql, @"\bJOIN\b", RegexOptions.IgnoreCase).Count;
+            if (conteoJoins >= 2)
+            {
+                problemas.Add($"Múltiples operaciones JOIN ({conteoJoins}) que requieren índices en llaves foráneas.");
+                recomendaciones.Add("Verificar índices NONCLUSTERED en las columnas de unión (FK).");
+                mejora += 15m;
+            }
+
+            // Si no tiene hallazgos, no inventar porcentaje ni recomendaciones
+            if (problemas.Count == 0)
+            {
+                return new ConsultaOptimizada
+                {
+                    BaseDatos = baseDatos,
+                    NombreObjeto = nombreSp,
+                    TipoObjeto = "Stored Procedure",
+                    ConsultaOriginal = sql.Trim(),
+                    HallazgoHeuristico = "Sin hallazgos heurísticos críticos detectados en la definición del procedimiento.",
+                    SugerenciaOptimizacion = "-- No se requieren cambios estructurales bajo las reglas heurísticas actuales.",
+                    PorcentajeMejoraEstimada = 0m,
+                    TipoMetrica = "No disponible (Sin hallazgos)",
+                    FechaAnalisis = DateTime.Now
+                };
+            }
+
+            if (mejora > 85m) mejora = 85m;
+
+            return new ConsultaOptimizada
+            {
+                BaseDatos = baseDatos,
+                NombreObjeto = nombreSp,
+                TipoObjeto = "Stored Procedure",
+                ConsultaOriginal = sql.Trim(),
+                HallazgoHeuristico = string.Join(" ", problemas),
+                SugerenciaOptimizacion = string.Join("\n", recomendaciones.Select(r => $"-- {r}")),
+                PorcentajeMejoraEstimada = mejora,
+                TipoMetrica = "Estimado (Heurística SQL)",
+                FechaAnalisis = DateTime.Now
+            };
         }
     }
 }

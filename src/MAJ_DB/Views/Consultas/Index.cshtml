@@ -1,10 +1,8 @@
-
-@model IEnumerable<MAJ_DB.Models.ConsultaOptimizada>
+@model MAJ_DB.ViewModels.ConsultasOptimizadasViewModel
 
 @{
     ViewData["Title"] = "Consultas optimizadas";
     Layout = null;
-    var bases = ViewBag.BasesDisponibles as List<string> ?? new List<string>();
 }
 
 <!DOCTYPE html>
@@ -80,6 +78,15 @@
             background-color: #dbeafe;
             color: #1e40af;
         }
+        .badge-sin-mejora {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-weight: 600;
+            font-size: 13px;
+            background-color: #f1f5f9;
+            color: #475569;
+        }
         .detalle-box {
             display: none;
             background: #f8fafc;
@@ -109,11 +116,11 @@
 
             <nav class="sidebar-menu">
                 <a href="/Home/Index">Panel principal</a>
-                <a href="#">Servidores</a>
-                <a href="#">Bases de datos</a>
+                <a href="/Servidores">Servidores</a>
+                <a href="/BasesDatos">Bases de datos</a>
                 <a href="/Consultas" class="active">Consultas</a>
                 <a href="#">Respaldos</a>
-                <a href="#">Monitoreo</a>
+                <a href="/Monitoreo">Monitoreo</a>
                 <a href="#">Configuración</a>
             </nav>
         </aside>
@@ -135,8 +142,8 @@
             <section class="welcome">
                 <h2>Afinación y análisis heurístico de consultas</h2>
                 <p>
-                    Detección de procedimientos almacenados y estructuras sin índices en SQL Server.
-                    <em>Nota: Los porcentajes reflejan mejoras estimadas por reglas heurísticas.</em>
+                    Inspección de procedimientos almacenados, estructuras sin índices y estadísticas desactualizadas en SQL Server.
+                    <em>Trazabilidad: Los porcentajes mostrados son estimaciones basadas en reglas heurísticas, no mediciones del optimizador.</em>
                 </p>
             </section>
 
@@ -151,25 +158,23 @@
             }
 
             <div class="toolbar-u4">
-                <!-- Formulario para ejecutar análisis real sobre una BD -->
                 <form asp-controller="Consultas" asp-action="Analizar" method="post">
                     @Html.AntiForgeryToken()
                     <label for="baseDatos"><strong>Base de datos:</strong></label>
                     <select name="baseDatos" id="baseDatos" required>
                         <option value="">-- Selecciona una BD --</option>
-                        @foreach (var bd in bases)
+                        @foreach (var bd in Model.BasesDisponibles)
                         {
-                            <option value="@bd" selected="@(ViewBag.BaseSeleccionada == bd)">@bd</option>
+                            <option value="@bd" selected="@(Model.BaseSeleccionada == bd)">@bd</option>
                         }
                     </select>
                     <button type="submit" class="btn-u4 btn-primary-u4">Analizar consultas</button>
                 </form>
 
-                <!-- Formulario de búsqueda / filtrado -->
                 <form asp-controller="Consultas" asp-action="Index" method="get">
-                    <input type="text" name="busqueda" value="@ViewBag.Busqueda" placeholder="Buscar objeto o BD..." />
+                    <input type="text" name="busqueda" value="@Model.Busqueda" placeholder="Buscar objeto, BD o hallazgo..." />
                     <button type="submit" class="btn-u4 btn-secondary-u4">Buscar</button>
-                    @if (!string.IsNullOrWhiteSpace(ViewBag.Busqueda as string) || !string.IsNullOrWhiteSpace(ViewBag.BaseSeleccionada as string))
+                    @if (!string.IsNullOrWhiteSpace(Model.Busqueda) || !string.IsNullOrWhiteSpace(Model.BaseSeleccionada))
                     {
                         <a href="/Consultas" class="btn-u4 btn-secondary-u4">Limpiar</a>
                     }
@@ -184,23 +189,23 @@
                             <th>Objeto / Consulta</th>
                             <th>Base de Datos</th>
                             <th>Tipo</th>
-                            <th>Mejora Estimada</th>
+                            <th>Mejora (Trazabilidad)</th>
                             <th>Fecha de Análisis</th>
                             <th>Acción</th>
                         </tr>
                     </thead>
                     <tbody>
-                        @if (!Model.Any())
+                       @if (!Model.Resultados.Any())
                         {
                             <tr>
                                 <td colspan="7" style="text-align:center; padding: 24px; color: #64748b;">
-                                    No hay análisis registrados todavía. Selecciona <strong>TiendaPrueba_U4</strong> arriba y presiona <strong>Analizar consultas</strong>.
+                                    No hay resultados visibles. Selecciona una base de datos y presiona <strong>Analizar consultas</strong>, o realiza una búsqueda arriba.
                                 </td>
                             </tr>
                         }
                         else
                         {
-                            foreach (var item in Model)
+                            foreach (var item in Model.Resultados)
                             {
                                 <tr>
                                     <td>@item.Id</td>
@@ -208,9 +213,18 @@
                                     <td>@item.BaseDatos</td>
                                     <td>@item.TipoObjeto</td>
                                     <td>
-                                        <span class="badge-mejora" title="@item.TipoMetrica">
-                                            +@item.PorcentajeMejoraEstimada.ToString("0")%
-                                        </span>
+                                        @if (item.TieneHallazgos)
+                                        {
+                                            <span class="badge-mejora" title="@item.TipoMetrica">
+                                                @item.EtiquetaMejora
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge-sin-mejora" title="@item.TipoMetrica">
+                                                @item.EtiquetaMejora
+                                            </span>
+                                        }
                                     </td>
                                     <td>@item.FechaAnalisis.ToString("dd/MM/yyyy HH:mm:ss")</td>
                                     <td>
@@ -222,10 +236,10 @@
                                 <tr id="fila-detalle-@item.Id" style="display:none;">
                                     <td colspan="7">
                                         <div class="detalle-box" style="display:block;">
-                                            <p><strong>Hallazgo heurístico (@item.TipoMetrica):</strong> @item.HallazgoHeuristico</p>
-                                            <p><strong>Código SQL analizado:</strong></p>
+                                            <p><strong>Diagnóstico (@item.TipoMetrica):</strong> @item.HallazgoHeuristico</p>
+                                            <p><strong>Código / Metadato analizado:</strong></p>
                                             <pre>@item.ConsultaOriginal</pre>
-                                            <p><strong>Recomendación de optimización:</strong></p>
+                                            <p><strong>Recomendación:</strong></p>
                                             <pre>@item.SugerenciaOptimizacion</pre>
                                         </div>
                                     </td>
@@ -246,6 +260,6 @@
             fila.style.display = (fila.style.display === 'none') ? 'table-row' : 'none';
         }
     </script>
-<script src="~/js/paginas-recientes.js"></script>
+    <script src="~/js/paginas-recientes.js"></script>
 </body>
 </html>
