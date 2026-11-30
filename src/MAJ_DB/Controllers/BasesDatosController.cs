@@ -13,12 +13,15 @@ namespace MAJ_DB.Controllers
     {
         private readonly MAJDBContext _context;
         private readonly IDataProtector _protector;
+        private readonly ILogger<BasesDatosController> _logger;
 
         public BasesDatosController(
             MAJDBContext context,
-            IDataProtectionProvider dataProtectionProvider)
+            IDataProtectionProvider dataProtectionProvider,
+            ILogger<BasesDatosController> logger)
         {
             _context = context;
+            _logger = logger;
 
             _protector = dataProtectionProvider.CreateProtector(
                 "MAJ_DB.CredencialesServidor.v1");
@@ -35,36 +38,59 @@ namespace MAJ_DB.Controllers
                 return NotFound("No se encontró la instancia.");
             }
 
+            if (!servidor.Activa)
+            {
+                return BadRequest("La instancia se encuentra desactivada.");
+            }
+
             try
             {
+                string servidorIngresado = servidor.Servidor.Trim();
+
+                // Detectar si es una instancia LocalDB.
+                bool esLocalDB = servidorIngresado.StartsWith(
+                    "(localdb)\\",
+                    StringComparison.OrdinalIgnoreCase);
+
                 var constructor = new SqlConnectionStringBuilder
                 {
-                    DataSource = $"127.0.0.1,{servidor.Puerto}",
-                    Encrypt = false,
-                    TrustServerCertificate = true,
+                    DataSource = esLocalDB
+                        ? servidorIngresado
+                        : $"{servidorIngresado},{servidor.Puerto}",
+
+                    Encrypt = servidor.Encrypt,
+                    TrustServerCertificate = servidor.TrustServerCertificate,
                     ConnectTimeout = 10
                 };
 
+                // Configurar autenticación.
                 if (servidor.TipoAutenticacion == "Windows")
                 {
                     constructor.IntegratedSecurity = true;
                 }
                 else if (servidor.TipoAutenticacion == "SQL")
                 {
-                    if (string.IsNullOrEmpty(servidor.PasswordCifrado))
+                    if (esLocalDB)
+                    {
+                        return BadRequest(
+                            "LocalDB requiere autenticación de Windows.");
+                    }
+
+                    if (string.IsNullOrWhiteSpace(servidor.PasswordCifrado))
                     {
                         throw new InvalidOperationException(
-                            "El servidor no tiene credenciales registradas.");
+                            "La instancia no tiene credenciales registradas.");
                     }
 
                     constructor.UserID = servidor.UsuarioConexion;
+
                     constructor.Password = _protector.Unprotect(
                         servidor.PasswordCifrado);
                 }
                 else
                 {
-                    throw new InvalidOperationException(
-                        "Tipo de autenticación no válido.");
+                    return BadRequest(
+                        "El tipo de autenticación no es válido.");
                 }
 
                 var basesDatos = new List<object>();
@@ -75,7 +101,8 @@ namespace MAJ_DB.Controllers
                 await conexion.OpenAsync();
 
                 // Obtener las bases de datos de la instancia.
-                var listaBases = new List<(string Nombre, string Estado, string Modelo)>();
+                var listaBases =
+                    new List<(string Nombre, string Estado, string Modelo)>();
 
                 using (var comandoLista = new SqlCommand(
                     @"SELECT
@@ -85,7 +112,8 @@ namespace MAJ_DB.Controllers
                       FROM sys.databases
                       ORDER BY name;",
                     conexion))
-                using (var lectorLista = await comandoLista.ExecuteReaderAsync())
+                using (var lectorLista =
+                    await comandoLista.ExecuteReaderAsync())
                 {
                     while (await lectorLista.ReadAsync())
                     {
@@ -106,6 +134,7 @@ namespace MAJ_DB.Controllers
 
                     if (bd.Estado == "ONLINE")
                     {
+                        // Escapar el nombre para utilizarlo como identificador SQL.
                         string nombreSeguro = bd.Nombre.Replace("]", "]]");
 
                         using var comandoEspacio = new SqlCommand(
@@ -168,10 +197,16 @@ namespace MAJ_DB.Controllers
             }
             catch (Exception ex)
             {
+                // Guardar los detalles del error en el registro interno.
+                _logger.LogError(
+                    ex,
+                    "Error al consultar las bases de datos de la instancia {IdInstancia}.",
+                    id);
+
+                // No exponer información interna al usuario.
                 return Content(
-                    $"Tipo de error: {ex.GetType().Name}\n" +
-                    $"Mensaje: {ex.Message}\n" +
-                    $"Error interno: {ex.InnerException?.Message}");
+                    "No fue posible consultar las bases de datos. " +
+                    "Verifica la conexión y las credenciales del servidor.");
             }
         }
     }

@@ -19,5 +19,7 @@ namespace MAJ_DB.Models.Data
 
         // Consultas optimizadas de la Unidad 4
         public DbSet<ConsultaOptimizada> ConsultasOptimizadas { get; set; }
+        // Historial de monitoreo de las instancias
+public DbSet<HistorialMonitoreo> HistorialMonitoreo { get; set; }
     }
 }

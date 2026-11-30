@@ -1,3 +1,4 @@
+
 @model IEnumerable<MAJ_DB.Models.ViewModels.ServidorOverviewViewModel>
 @{
     ViewData["Title"] = "Panel principal";
@@ -162,6 +163,49 @@
         .health-unknown {
             color: #777;
         }
+
+        /* Historial de monitoreo */
+        .history-card {
+            background: white;
+            border: 1px solid #C8D4DF;
+            border-radius: 18px;
+            padding: 24px;
+            margin-top: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.04);
+        }
+
+        .history-table-container {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        .history-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 600px;
+        }
+
+        .history-table th,
+        .history-table td {
+            padding: 14px 12px;
+            text-align: left;
+            border-bottom: 1px solid #E1E7ED;
+        }
+
+        .history-table th {
+            color: #526579;
+            background: #F4F8FF;
+        }
+
+        .history-table tbody tr:hover {
+            background: #F8FAFF;
+        }
+
+        .history-empty {
+            padding: 20px;
+            text-align: center;
+            color: #526579;
+        }
     </style>
 </head>
 
@@ -214,8 +258,8 @@
 
             <section class="quick-access">
                 <a href="/Servidores/Index">Servidores registrados</a>
-                <a href="/Servidores/Index">Administración de bases de datos</a>
-                <a href="#">Monitoreo</a>
+                <a href="/BasesDatos/Index">Administración de bases de datos</a>
+                <a href="#historial">Monitoreo</a>
                 <a href="/Consultas/Index">Consultas optimizadas</a>
             </section>
 
@@ -301,6 +345,15 @@
                                     <small>Planificadores CPU</small>
                                     <strong>
                                         @(servidor.PlanificadoresCPU?.ToString() ?? "N/D")
+                                    </strong>
+                                </div>
+
+                                <div class="metric">
+                                    <small>Utilización de CPU de SQL Server</small>
+                                    <strong>
+                                        @(servidor.PorcentajeUsoCPU.HasValue
+                                            ? $"{servidor.PorcentajeUsoCPU.Value:N0} %"
+                                            : "N/D")
                                     </strong>
                                 </div>
 
@@ -422,7 +475,90 @@
                 </section>
             }
 
+            <!-- Historial de monitoreo -->
+            <section id="historial">
+
+                <h2>Historial de monitoreo</h2>
+
+                <p>Últimos 10 registros de actividad de las instancias.</p>
+
+                <div class="history-card">
+
+                    @if (ViewBag.HistorialMonitoreo != null &&
+                         ViewBag.HistorialMonitoreo.Count > 0)
+                    {
+                        <div class="history-table-container">
+
+                            <table class="history-table">
+
+                                <thead>
+                                    <tr>
+                                        <th>Instancia</th>
+                                        <th>Fecha y hora</th>
+                                        <th>Estado</th>
+                                        <th>Health Score</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody>
+                                    @foreach (var registro in ViewBag.HistorialMonitoreo)
+                                    {
+                                        <tr>
+                                            <td>
+                                                @registro.InstanciaServidor.Alias
+                                            </td>
+
+                                            <td>
+                                                @registro.FechaChequeo.ToString("dd/MM/yyyy HH:mm:ss")
+                                            </td>
+
+                                            <td>
+                                                @if (registro.Estado == "Conectado")
+                                                {
+                                                    <span class="status-connected">
+                                                        ● Conectado
+                                                    </span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="status-disconnected">
+                                                        ● Desconectado
+                                                    </span>
+                                                }
+                                            </td>
+
+                                            <td>
+                                                @(registro.HealthScore?.ToString("N0") ?? "N/D")/100
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+
+                            </table>
+
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="history-empty">
+                            <p>Aún no hay registros de monitoreo.</p>
+                        </div>
+                    }
+
+                </div>
+
+            </section>
+
         </section>
+
+        <script>
+            // Actualizar el Dashboard cada 30 segundos.
+            setInterval(function () {
+                window.location.reload();
+            }, 30000);
+        </script>
+
     </main>
+    <script src="~/js/paginas-recientes.js"></script>
 </body>
 </html>

@@ -18,6 +18,7 @@ namespace MAJ_DB.Models.ViewModels
         // CPU
         public int? ProcesadoresLogicos { get; set; }
         public int? PlanificadoresCPU { get; set; }
+        public decimal? PorcentajeUsoCPU { get; set; }
 
         // Memoria
         public decimal? RAMTotalMB { get; set; }
@@ -26,8 +27,9 @@ namespace MAJ_DB.Models.ViewModels
 
         // Almacenamiento
         public decimal? AlmacenamientoAsignadoMB { get; set; }
-public decimal? AlmacenamientoDisponibleMB { get; set; }
-public decimal? AlmacenamientoUtilizadoMB { get; set; }
+        public decimal? AlmacenamientoDisponibleMB { get; set; }
+        public decimal? AlmacenamientoUtilizadoMB { get; set; }
+
         // Monitoreo
         public DateTime? UltimoChequeo { get; set; }
         public string EstadoMonitoreo { get; set; } = "Sin comprobar";

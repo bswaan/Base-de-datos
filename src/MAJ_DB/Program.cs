@@ -1,3 +1,4 @@
+
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 using MAJ_DB.Models.Data;
@@ -5,26 +6,45 @@ using MAJ_DB.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Registrar servicios
+// Registrar servicios.
 builder.Services.AddControllersWithViews();
+
+builder.Services.AddTransient<EmailService>();
+
+// Configurar autenticación mediante cookies.
 builder.Services.AddAuthentication(
     CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {
         options.LoginPath = "/Account/Login";
         options.AccessDeniedPath = "/Account/Login";
+
+        // Duración de la sesión.
+        options.ExpireTimeSpan = TimeSpan.FromMinutes(30);
+
+        // Renovar la sesión mientras exista actividad.
+        options.SlidingExpiration = true;
+
+        // Configuración de seguridad de la cookie.
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SecurePolicy =
+            CookieSecurePolicy.Always;
+
+        options.Cookie.SameSite = SameSiteMode.Lax;
+        options.Cookie.Name = "MAJ_DB.Auth";
     });
-// Registrar conexión con SQL Server
+
+// Registrar conexión con SQL Server.
 builder.Services.AddDbContext<MAJDBContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("ConexionMAJ_DB")));
 
 builder.Services.AddScoped<OptimizacionService>();
 
-// Construir la aplicación
+// Construir la aplicación.
 var app = builder.Build();
 
-// Configurar el pipeline HTTP
+// Configurar el pipeline HTTP.
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
@@ -37,6 +57,7 @@ app.UseRouting();
 
 app.UseAuthentication();
 app.UseAuthorization();
+
 app.MapStaticAssets();
 
 app.MapControllerRoute(

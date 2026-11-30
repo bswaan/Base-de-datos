@@ -1,5 +1,5 @@
 
-@model IEnumerable<MAJ_DB.Models.InstanciaServidor>
+@model IEnumerable<MAJ_DB.Models.ViewModels.ServidorListadoViewModel>
 
 @{
     ViewData["Title"] = "Servidores";
@@ -85,6 +85,52 @@
             border-radius: 8px;
             margin-bottom: 15px;
         }
+
+        .monitoring-status {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .monitoring-connected {
+            color: #16864A;
+            background: #E8F7EE;
+        }
+
+        .monitoring-disconnected {
+            color: #D93636;
+            background: #FCECEC;
+        }
+
+        .monitoring-unknown {
+            color: #8A6500;
+            background: #FFF4D6;
+        }
+
+        .health-score {
+            font-weight: bold;
+            color: #315B9B;
+            white-space: nowrap;
+        }
+
+        .server-details {
+            min-width: 130px;
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        table {
+            min-width: 1500px;
+        }
+
+        th, td {
+            vertical-align: middle;
+        }
     </style>
 </head>
 
@@ -105,7 +151,7 @@
                 <a href="/Home/Index">Panel principal</a>
                 <a href="/Servidores/Index" class="active">Servidores</a>
                 <a href="#">Bases de datos</a>
-                <a href="#">Consultas</a>
+                <a href="/Consultas/Index">Consultas</a>
                 <a href="#">Respaldos</a>
                 <a href="#">Monitoreo</a>
                 <a href="#">Configuración</a>
@@ -166,12 +212,12 @@
 
                 <div class="summary-card">
                     <span>Habilitados</span>
-                    <strong>@Model.Count(s => s.Activa)</strong>
+                    <strong>@Model.Count(s => s.Instancia.Activa)</strong>
                 </div>
 
                 <div class="summary-card">
                     <span>Deshabilitados</span>
-                    <strong>@Model.Count(s => !s.Activa)</strong>
+                    <strong>@Model.Count(s => !s.Instancia.Activa)</strong>
                 </div>
 
             </section>
@@ -205,6 +251,12 @@
                                     <th>Servidor</th>
                                     <th>Puerto</th>
                                     <th>Plataforma</th>
+                                    <th>Versión</th>
+                                    <th>Edición</th>
+                                    <th>Bases de datos</th>
+                                    <th>Health Score</th>
+                                    <th>Último chequeo</th>
+                                    <th>Monitoreo</th>
                                     <th>Etiquetas</th>
                                     <th>Editar etiquetas</th>
                                     <th>Estado</th>
@@ -218,17 +270,75 @@
                                 {
                                     <tr>
 
-                                        <td>@servidor.Alias</td>
-                                        <td>@servidor.Servidor</td>
-                                        <td>@servidor.Puerto</td>
-                                        <td>@servidor.Plataforma</td>
+                                        <td>
+                                            @servidor.Instancia.Alias
+                                        </td>
+
+                                        <td>
+                                            @servidor.Instancia.Servidor
+                                        </td>
+
+                                        <td>
+                                            @servidor.Instancia.Puerto
+                                        </td>
+
+                                        <td>
+                                            @servidor.Instancia.Plataforma
+                                        </td>
+
+                                        <td class="server-details">
+                                            @servidor.VersionMotor
+                                        </td>
+
+                                        <td class="server-details">
+                                            @servidor.EdicionMotor
+                                        </td>
+
+                                        <td>
+                                            @servidor.NumeroBasesDatos
+                                        </td>
+
+                                        <td>
+                                            <span class="health-score">
+                                                @(servidor.HealthScore.HasValue
+                                                    ? servidor.HealthScore.Value.ToString("0.00") + " / 100"
+                                                    : "Sin datos")
+                                            </span>
+                                        </td>
+
+                                        <td>
+                                            @(servidor.UltimoChequeo.HasValue
+                                                ? servidor.UltimoChequeo.Value.ToString("dd/MM/yyyy HH:mm")
+                                                : "Sin registro")
+                                        </td>
+
+                                        <td>
+                                            @if (servidor.EstadoMonitoreo == "Conectado")
+                                            {
+                                                <span class="monitoring-status monitoring-connected">
+                                                    Conectado
+                                                </span>
+                                            }
+                                            else if (servidor.EstadoMonitoreo == "Desconectado")
+                                            {
+                                                <span class="monitoring-status monitoring-disconnected">
+                                                    Desconectado
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <span class="monitoring-status monitoring-unknown">
+                                                    @servidor.EstadoMonitoreo
+                                                </span>
+                                            }
+                                        </td>
 
                                         <td>
                                             <div class="server-tags">
 
-                                                @if (!string.IsNullOrWhiteSpace(servidor.Etiquetas))
+                                                @if (!string.IsNullOrWhiteSpace(servidor.Instancia.Etiquetas))
                                                 {
-                                                    @foreach (var etiqueta in servidor.Etiquetas.Split(
+                                                    @foreach (var etiqueta in servidor.Instancia.Etiquetas.Split(
                                                         ',',
                                                         StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
                                                     {
@@ -257,11 +367,11 @@
 
                                                 <input type="hidden"
                                                        name="id"
-                                                       value="@servidor.IdInstancia" />
+                                                       value="@servidor.Instancia.IdInstancia" />
 
                                                 <input type="text"
                                                        name="etiquetas"
-                                                       value="@servidor.Etiquetas"
+                                                       value="@servidor.Instancia.Etiquetas"
                                                        maxlength="300"
                                                        placeholder="Ej. Desarrollo, Pruebas" />
 
@@ -273,7 +383,7 @@
                                         </td>
 
                                         <td>
-                                            @if (servidor.Activa)
+                                            @if (servidor.Instancia.Activa)
                                             {
                                                 <span class="server-active">
                                                     Habilitado
@@ -288,7 +398,7 @@
                                         </td>
 
                                         <td>
-                                            <a href="/BasesDatos/Index/@servidor.IdInstancia"
+                                            <a href="/BasesDatos/Index/@servidor.Instancia.IdInstancia"
                                                class="btn-primary">
                                                 Ver bases de datos
                                             </a>
@@ -308,6 +418,8 @@
 
         </section>
     </main>
+
+    <script src="/js/paginas-recientes.js"></script>
 
 </body>
 </html>

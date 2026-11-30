@@ -65,13 +65,12 @@
                 </p>
 
                 <form asp-controller="Servidores"
-                      asp-action="Crear"
-                      method="post">
+      asp-action="Crear"
+      method="post">
 
-                    @Html.AntiForgeryToken()
+    @Html.AntiForgeryToken()
 
-                    <div asp-validation-summary="ModelOnly"></div>
-
+    <div asp-validation-summary="All" class="text-danger"></div>
                     <div>
                         <label asp-for="Alias">Nombre o alias</label>
                         <input asp-for="Alias"

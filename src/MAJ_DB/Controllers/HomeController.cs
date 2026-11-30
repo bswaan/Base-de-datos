@@ -1,8 +1,8 @@
 
 using System.Diagnostics;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using MAJ_DB.Models;
@@ -49,13 +49,32 @@ public class HomeController : Controller
 
             try
             {
+                // Detectar si se trata de LocalDB.
+                bool esLocalDB = servidor.Servidor.Trim().StartsWith(
+                    "(localdb)\\",
+                    StringComparison.OrdinalIgnoreCase);
+
+                // Construir la cadena de conexión.
                 var constructor = new SqlConnectionStringBuilder
                 {
-                    DataSource = $"127.0.0.1,{servidor.Puerto}",
-                    Encrypt = false,
-                    TrustServerCertificate = true,
+                    DataSource = esLocalDB
+                        ? servidor.Servidor.Trim()
+                        : $"{servidor.Servidor},{servidor.Puerto}",
+
+                    Encrypt = servidor.Encrypt,
+                    TrustServerCertificate =
+                        servidor.TrustServerCertificate,
+
                     ConnectTimeout = 10
                 };
+
+                // Configurar autenticación.
+                if (esLocalDB &&
+                    servidor.TipoAutenticacion != "Windows")
+                {
+                    throw new InvalidOperationException(
+                        "LocalDB requiere autenticación de Windows.");
+                }
 
                 if (servidor.TipoAutenticacion == "Windows")
                 {
@@ -63,13 +82,15 @@ public class HomeController : Controller
                 }
                 else if (servidor.TipoAutenticacion == "SQL")
                 {
-                    if (string.IsNullOrEmpty(servidor.PasswordCifrado))
+                    if (string.IsNullOrEmpty(
+                        servidor.PasswordCifrado))
                     {
                         throw new InvalidOperationException(
                             "No hay credenciales registradas.");
                     }
 
                     constructor.UserID = servidor.UsuarioConexion;
+
                     constructor.Password = _protector.Unprotect(
                         servidor.PasswordCifrado);
                 }
@@ -84,6 +105,7 @@ public class HomeController : Controller
 
                 await conexion.OpenAsync();
 
+                // Consultar información general y métricas del servidor.
                 const string consulta = @"
                     SELECT
                         SERVERPROPERTY('ProductVersion') AS VersionMotor,
@@ -96,6 +118,7 @@ public class HomeController : Controller
                         sm.available_physical_memory_kb / 1024.0 AS RAMDisponibleMB,
                         pm.physical_memory_in_use_kb / 1024.0 AS RAMUtilizadaSQLServerMB,
                         hi.host_platform AS SistemaOperativo,
+                        cpu.PorcentajeUsoCPU,
                         almacenamiento.CapacidadGB,
                         almacenamiento.DisponibleGB,
                         almacenamiento.UtilizadoGB
@@ -103,25 +126,49 @@ public class HomeController : Controller
                     CROSS JOIN sys.dm_os_sys_memory sm
                     CROSS JOIN sys.dm_os_process_memory pm
                     CROSS JOIN sys.dm_os_host_info hi
+
+                    OUTER APPLY (
+                        SELECT TOP (1)
+                            TRY_CONVERT(xml, rb.record) AS Registro
+                        FROM sys.dm_os_ring_buffers rb
+                        WHERE rb.ring_buffer_type =
+                            N'RING_BUFFER_SCHEDULER_MONITOR'
+                            AND rb.record LIKE N'%<SystemHealth>%'
+                        ORDER BY rb.timestamp DESC
+                    ) registroCPU
+
+                    OUTER APPLY (
+                        SELECT
+                            registroCPU.Registro.value(
+                                '(./Record/SchedulerMonitorEvent/SystemHealth/ProcessUtilization)[1]',
+                                'int'
+                            ) AS PorcentajeUsoCPU
+                        WHERE registroCPU.Registro IS NOT NULL
+                    ) cpu
+
                     OUTER APPLY (
                         SELECT
                             SUM(v.total_bytes) / 1073741824.0 AS CapacidadGB,
                             SUM(v.available_bytes) / 1073741824.0 AS DisponibleGB,
                             SUM(v.total_bytes - v.available_bytes) / 1073741824.0 AS UtilizadoGB
                         FROM (
-                            SELECT DISTINCT
+                            SELECT
                                 vs.volume_mount_point,
-                                vs.total_bytes,
-                                vs.available_bytes
+                                MAX(vs.total_bytes) AS total_bytes,
+                                MAX(vs.available_bytes) AS available_bytes
                             FROM sys.master_files mf
                             CROSS APPLY sys.dm_os_volume_stats(
                                 mf.database_id,
                                 mf.file_id
                             ) vs
+                            GROUP BY vs.volume_mount_point
                         ) v
                     ) almacenamiento;";
 
-                using var comando = new SqlCommand(consulta, conexion);
+                using var comando = new SqlCommand(
+                    consulta,
+                    conexion);
+
                 using var lector = await comando.ExecuteReaderAsync();
 
                 if (await lector.ReadAsync())
@@ -144,11 +191,21 @@ public class HomeController : Controller
                         Convert.ToDateTime(lector["HoraArranque"]);
 
                     datos.ProcesadoresLogicos =
-                        Convert.ToInt32(lector["ProcesadoresLogicos"]);
+                        Convert.ToInt32(
+                            lector["ProcesadoresLogicos"]);
 
                     datos.PlanificadoresCPU =
-                        Convert.ToInt32(lector["PlanificadoresCPU"]);
+                        Convert.ToInt32(
+                            lector["PlanificadoresCPU"]);
 
+                    // Utilización de CPU de SQL Server.
+                    datos.PorcentajeUsoCPU =
+                        lector["PorcentajeUsoCPU"] == DBNull.Value
+                            ? null
+                            : Convert.ToDecimal(
+                                lector["PorcentajeUsoCPU"]);
+
+                    // Memoria RAM.
                     datos.RAMTotalMB =
                         Convert.ToDecimal(lector["RAMTotalMB"]);
 
@@ -156,51 +213,94 @@ public class HomeController : Controller
                         Convert.ToDecimal(lector["RAMDisponibleMB"]);
 
                     datos.RAMUtilizadaSQLServerMB =
-                        Convert.ToDecimal(lector["RAMUtilizadaSQLServerMB"]);
+                        Convert.ToDecimal(
+                            lector["RAMUtilizadaSQLServerMB"]);
 
+                    // Almacenamiento.
                     datos.AlmacenamientoAsignadoMB =
                         lector["CapacidadGB"] == DBNull.Value
                             ? null
-                            : Convert.ToDecimal(lector["CapacidadGB"]) * 1024;
+                            : Convert.ToDecimal(
+                                lector["CapacidadGB"]) * 1024;
 
                     datos.AlmacenamientoDisponibleMB =
                         lector["DisponibleGB"] == DBNull.Value
                             ? null
-                            : Convert.ToDecimal(lector["DisponibleGB"]) * 1024;
+                            : Convert.ToDecimal(
+                                lector["DisponibleGB"]) * 1024;
 
                     datos.AlmacenamientoUtilizadoMB =
                         lector["UtilizadoGB"] == DBNull.Value
                             ? null
-                            : Convert.ToDecimal(lector["UtilizadoGB"]) * 1024;
+                            : Convert.ToDecimal(
+                                lector["UtilizadoGB"]) * 1024;
                 }
 
                 datos.EstadoMonitoreo = "Conectado";
                 datos.UltimoChequeo = DateTime.Now;
 
-                // Calcular la puntuación de salud del servidor.
+                // Calcular puntuación de salud.
                 datos.HealthScore = CalcularHealthScore(datos);
             }
             catch (Exception)
             {
                 datos.EstadoMonitoreo = "Desconectado";
                 datos.HealthScore = 0;
+                datos.UltimoChequeo = DateTime.Now;
             }
+
+            // Guardar resultado del monitoreo.
+            var historial = new HistorialMonitoreo
+            {
+                IdInstancia = servidor.IdInstancia,
+                Estado = datos.EstadoMonitoreo,
+                FechaChequeo = datos.UltimoChequeo ?? DateTime.Now,
+                HealthScore = datos.HealthScore
+            };
+
+            _context.HistorialMonitoreo.Add(historial);
 
             overview.Add(datos);
         }
 
+        // Guardar todos los registros del monitoreo.
+        await _context.SaveChangesAsync();
+
+        // Consultar los últimos 10 registros.
+        ViewBag.HistorialMonitoreo =
+            await _context.HistorialMonitoreo
+                .AsNoTracking()
+                .Include(h => h.InstanciaServidor)
+                .OrderByDescending(h => h.FechaChequeo)
+                .Take(10)
+                .ToListAsync();
+
         return View(overview);
     }
 
+    // Calcular Health Score considerando CPU, RAM y almacenamiento.
     private decimal CalcularHealthScore(
         ServidorOverviewViewModel servidor)
     {
         if (servidor.EstadoMonitoreo != "Conectado")
             return 0;
 
-        decimal puntuacion = 40;
+        decimal puntuacion = 0;
 
-        // Evaluar memoria RAM disponible.
+        // CPU: máximo 30 puntos.
+        if (servidor.PorcentajeUsoCPU.HasValue)
+        {
+            decimal cpu = servidor.PorcentajeUsoCPU.Value;
+
+            if (cpu <= 50)
+                puntuacion += 30;
+            else if (cpu <= 70)
+                puntuacion += 20;
+            else if (cpu <= 85)
+                puntuacion += 10;
+        }
+
+        // RAM: máximo 35 puntos.
         if (servidor.RAMTotalMB.HasValue &&
             servidor.RAMDisponibleMB.HasValue &&
             servidor.RAMTotalMB.Value > 0)
@@ -210,18 +310,14 @@ public class HomeController : Controller
                  servidor.RAMTotalMB.Value) * 100;
 
             if (porcentajeRAM >= 20)
-                puntuacion += 30;
+                puntuacion += 35;
             else if (porcentajeRAM >= 10)
                 puntuacion += 20;
             else if (porcentajeRAM >= 5)
                 puntuacion += 10;
         }
-        else
-        {
-            return 0;
-        }
 
-        // Evaluar almacenamiento disponible.
+        // Almacenamiento: máximo 35 puntos.
         if (servidor.AlmacenamientoAsignadoMB.HasValue &&
             servidor.AlmacenamientoDisponibleMB.HasValue &&
             servidor.AlmacenamientoAsignadoMB.Value > 0)
@@ -231,15 +327,11 @@ public class HomeController : Controller
                  servidor.AlmacenamientoAsignadoMB.Value) * 100;
 
             if (porcentajeAlmacenamiento >= 20)
-                puntuacion += 30;
+                puntuacion += 35;
             else if (porcentajeAlmacenamiento >= 10)
                 puntuacion += 20;
             else if (porcentajeAlmacenamiento >= 5)
                 puntuacion += 10;
-        }
-        else
-        {
-            return 0;
         }
 
         return puntuacion;

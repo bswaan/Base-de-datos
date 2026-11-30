@@ -22,6 +22,92 @@ namespace MAJ_DB.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("MAJ_DB.Models.ConsultaOptimizada", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("BaseDatos")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("ConsultaOriginal")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("FechaAnalisis")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("HallazgoHeuristico")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("InstanciaNombre")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("NombreObjeto")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<decimal>("PorcentajeMejoraEstimada")
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<string>("SugerenciaOptimizacion")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("TipoMetrica")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("TipoObjeto")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ConsultasOptimizadas");
+                });
+
+            modelBuilder.Entity("MAJ_DB.Models.HistorialMonitoreo", b =>
+                {
+                    b.Property<int>("IdHistorial")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("IdHistorial"));
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime>("FechaChequeo")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("HealthScore")
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<int>("IdInstancia")
+                        .HasColumnType("int");
+
+                    b.HasKey("IdHistorial");
+
+                    b.HasIndex("IdInstancia");
+
+                    b.ToTable("HistorialMonitoreo");
+                });
+
             modelBuilder.Entity("MAJ_DB.Models.InstanciaServidor", b =>
                 {
                     b.Property<int>("IdInstancia")
@@ -40,6 +126,11 @@ namespace MAJ_DB.Migrations
 
                     b.Property<bool>("Encrypt")
                         .HasColumnType("bit");
+
+                    b.Property<string>("Etiquetas")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
 
                     b.Property<DateTime>("FechaRegistro")
                         .HasColumnType("datetime2");
@@ -107,9 +198,27 @@ namespace MAJ_DB.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
 
+                    b.Property<DateTime?>("TokenExpiracion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("TokenRecuperacion")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
                     b.HasKey("IdUsuario");
 
                     b.ToTable("Usuarios");
+                });
+
+            modelBuilder.Entity("MAJ_DB.Models.HistorialMonitoreo", b =>
+                {
+                    b.HasOne("MAJ_DB.Models.InstanciaServidor", "InstanciaServidor")
+                        .WithMany()
+                        .HasForeignKey("IdInstancia")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("InstanciaServidor");
                 });
 #pragma warning restore 612, 618
         }
