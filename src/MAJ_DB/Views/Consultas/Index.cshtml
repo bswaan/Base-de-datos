@@ -1,0 +1,250 @@
+@model IEnumerable<MAJ_DB.Models.ConsultaOptimizada>
+
+@{
+    ViewData["Title"] = "Consultas optimizadas";
+    Layout = null;
+    var bases = ViewBag.BasesDisponibles as List<string> ?? new List<string>();
+}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MAJ_DB | Consultas optimizadas</title>
+    <link rel="stylesheet" href="~/css/dashboard.css" />
+    <style>
+        .toolbar-u4 {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+            justify-content: space-between;
+            background: #ffffff;
+            padding: 16px;
+            border-radius: 8px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+            margin-bottom: 20px;
+        }
+        .toolbar-u4 form {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+        }
+        .toolbar-u4 select, .toolbar-u4 input[type="text"] {
+            padding: 8px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        .btn-u4 {
+            padding: 8px 14px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+        }
+        .btn-primary-u4 { background-color: #2563eb; color: #fff; }
+        .btn-primary-u4:hover { background-color: #1d4ed8; }
+        .btn-secondary-u4 { background-color: #e2e8f0; color: #1e293b; text-decoration: none; }
+        .alert-u4 { padding: 12px 16px; border-radius: 6px; margin-bottom: 16px; font-size: 14px; }
+        .alert-ok { background-color: #dcfce7; color: #166534; border: 1px solid #86efac; }
+        .alert-err { background-color: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+        .table-card-u4 {
+            background: #ffffff;
+            border-radius: 8px;
+            padding: 16px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+            overflow-x: auto;
+        }
+        table.tabla-u4 {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+        table.tabla-u4 th, table.tabla-u4 td {
+            padding: 12px 10px;
+            border-bottom: 1px solid #e2e8f0;
+            text-align: left;
+        }
+        table.tabla-u4 th { background-color: #f8fafc; color: #334155; font-weight: 700; }
+        .badge-mejora {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-weight: 700;
+            font-size: 13px;
+            background-color: #dbeafe;
+            color: #1e40af;
+        }
+        .detalle-box {
+            display: none;
+            background: #f8fafc;
+            padding: 14px;
+            border-left: 4px solid #2563eb;
+            margin-top: 6px;
+        }
+        .detalle-box pre {
+            background: #0f172a;
+            color: #f8fafc;
+            padding: 10px;
+            border-radius: 6px;
+            overflow-x: auto;
+            font-size: 13px;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+<body>
+
+    <main class="dashboard">
+
+        <aside class="sidebar">
+            <div class="sidebar-logo">
+                <h2>MAJ_DB</h2>
+            </div>
+
+            <nav class="sidebar-menu">
+                <a href="/Home/Index">Panel principal</a>
+                <a href="#">Servidores</a>
+                <a href="#">Bases de datos</a>
+                <a href="/Consultas" class="active">Consultas</a>
+                <a href="#">Respaldos</a>
+                <a href="#">Monitoreo</a>
+                <a href="#">Configuración</a>
+            </nav>
+        </aside>
+
+        <section class="main-content">
+
+            <header class="topbar">
+                <h1>Consultas optimizadas</h1>
+
+                <div class="user-info">
+                    <span>@User.Identity?.Name</span>
+
+                    <form asp-controller="Account" asp-action="Logout" method="post">
+                        <button type="submit">Cerrar sesión</button>
+                    </form>
+                </div>
+            </header>
+
+            <section class="welcome">
+                <h2>Afinación y análisis heurístico de consultas</h2>
+                <p>
+                    Detección de procedimientos almacenados y estructuras sin índices en SQL Server.
+                    <em>Nota: Los porcentajes reflejan mejoras estimadas por reglas heurísticas.</em>
+                </p>
+            </section>
+
+            @if (TempData["Mensaje"] != null)
+            {
+                <div class="alert-u4 alert-ok">@TempData["Mensaje"]</div>
+            }
+
+            @if (TempData["Error"] != null)
+            {
+                <div class="alert-u4 alert-err">@TempData["Error"]</div>
+            }
+
+            <div class="toolbar-u4">
+                <!-- Formulario para ejecutar análisis real sobre una BD -->
+                <form asp-controller="Consultas" asp-action="Analizar" method="post">
+                    @Html.AntiForgeryToken()
+                    <label for="baseDatos"><strong>Base de datos:</strong></label>
+                    <select name="baseDatos" id="baseDatos" required>
+                        <option value="">-- Selecciona una BD --</option>
+                        @foreach (var bd in bases)
+                        {
+                            <option value="@bd" selected="@(ViewBag.BaseSeleccionada == bd)">@bd</option>
+                        }
+                    </select>
+                    <button type="submit" class="btn-u4 btn-primary-u4">Analizar consultas</button>
+                </form>
+
+                <!-- Formulario de búsqueda / filtrado -->
+                <form asp-controller="Consultas" asp-action="Index" method="get">
+                    <input type="text" name="busqueda" value="@ViewBag.Busqueda" placeholder="Buscar objeto o BD..." />
+                    <button type="submit" class="btn-u4 btn-secondary-u4">Buscar</button>
+                    @if (!string.IsNullOrWhiteSpace(ViewBag.Busqueda as string) || !string.IsNullOrWhiteSpace(ViewBag.BaseSeleccionada as string))
+                    {
+                        <a href="/Consultas" class="btn-u4 btn-secondary-u4">Limpiar</a>
+                    }
+                </form>
+            </div>
+
+            <div class="table-card-u4">
+                <table class="tabla-u4">
+                    <thead>
+                        <tr>
+                            <th>Id</th>
+                            <th>Objeto / Consulta</th>
+                            <th>Base de Datos</th>
+                            <th>Tipo</th>
+                            <th>Mejora Estimada</th>
+                            <th>Fecha de Análisis</th>
+                            <th>Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.Any())
+                        {
+                            <tr>
+                                <td colspan="7" style="text-align:center; padding: 24px; color: #64748b;">
+                                    No hay análisis registrados todavía. Selecciona <strong>TiendaPrueba_U4</strong> arriba y presiona <strong>Analizar consultas</strong>.
+                                </td>
+                            </tr>
+                        }
+                        else
+                        {
+                            foreach (var item in Model)
+                            {
+                                <tr>
+                                    <td>@item.Id</td>
+                                    <td><strong>@item.NombreObjeto</strong></td>
+                                    <td>@item.BaseDatos</td>
+                                    <td>@item.TipoObjeto</td>
+                                    <td>
+                                        <span class="badge-mejora" title="@item.TipoMetrica">
+                                            +@item.PorcentajeMejoraEstimada.ToString("0")%
+                                        </span>
+                                    </td>
+                                    <td>@item.FechaAnalisis.ToString("dd/MM/yyyy HH:mm:ss")</td>
+                                    <td>
+                                        <button type="button" class="btn-u4 btn-secondary-u4" onclick="toggleDetalle(@item.Id)">
+                                            Ver detalle
+                                        </button>
+                                    </td>
+                                </tr>
+                                <tr id="fila-detalle-@item.Id" style="display:none;">
+                                    <td colspan="7">
+                                        <div class="detalle-box" style="display:block;">
+                                            <p><strong>Hallazgo heurístico (@item.TipoMetrica):</strong> @item.HallazgoHeuristico</p>
+                                            <p><strong>Código SQL analizado:</strong></p>
+                                            <pre>@item.ConsultaOriginal</pre>
+                                            <p><strong>Recomendación de optimización:</strong></p>
+                                            <pre>@item.SugerenciaOptimizacion</pre>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+        </section>
+
+    </main>
+
+    <script>
+        function toggleDetalle(id) {
+            const fila = document.getElementById('fila-detalle-' + id);
+            fila.style.display = (fila.style.display === 'none') ? 'table-row' : 'none';
+        }
+    </script>
+
+</body>
+</html>

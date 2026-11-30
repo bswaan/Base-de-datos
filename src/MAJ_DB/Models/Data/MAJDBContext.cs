@@ -16,5 +16,8 @@ namespace MAJ_DB.Models.Data
 
         // Instancias de SQL Server administradas
         public DbSet<InstanciaServidor> InstanciasServidor { get; set; }
+
+        // Consultas optimizadas de la Unidad 4
+        public DbSet<ConsultaOptimizada> ConsultasOptimizadas { get; set; }
     }
 }
