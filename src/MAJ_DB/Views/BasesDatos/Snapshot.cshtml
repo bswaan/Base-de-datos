@@ -1,0 +1,325 @@
+
+@model MAJ_DB.Models.ViewModels.SnapshotBaseDatosViewModel
+
+@{
+    ViewData["Title"] = "Snapshots";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>MAJ_DB | Snapshots</title>
+
+    <link rel="stylesheet" href="~/css/dashboard.css" />
+    <link rel="stylesheet" href="~/css/servidores.css" />
+
+    <style>
+        .snapshot-container {
+            padding: 25px;
+        }
+
+        .snapshot-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin-top: 25px;
+            box-shadow: 0 2px 10px rgba(0,0,0,.05);
+        }
+
+        .snapshot-card label {
+            display: block;
+            font-weight: 600;
+            margin: 18px 0 8px;
+        }
+
+        .snapshot-card input,
+        .snapshot-card select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 7px;
+            box-sizing: border-box;
+        }
+
+        .snapshot-button {
+            margin-top: 20px;
+            padding: 12px 22px;
+            border: none;
+            border-radius: 7px;
+            background: #2563eb;
+            color: white;
+            cursor: pointer;
+        }
+
+        .delete-button {
+            padding: 8px 12px;
+            border: none;
+            border-radius: 6px;
+            background: #dc2626;
+            color: white;
+            cursor: pointer;
+        }
+
+        .snapshot-message {
+            padding: 14px;
+            margin: 15px 0;
+            border-radius: 8px;
+        }
+
+        .snapshot-success {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .snapshot-error {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .validation-error {
+            color: #dc2626;
+            font-size: 13px;
+        }
+
+        .snapshot-description {
+            color: #64748b;
+            margin-top: 8px;
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        .table-container table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .table-container th,
+        .table-container td {
+            padding: 13px;
+            border-bottom: 1px solid #e5e7eb;
+            text-align: left;
+        }
+
+        .table-container th {
+            background: #f1f5f9;
+        }
+    </style>
+</head>
+
+<body>
+
+<main class="dashboard">
+
+    <aside class="sidebar">
+        <div class="sidebar-logo">
+            <img src="~/images/maj-db-logo.jpeg"
+                 alt="Logo MAJ_DB"
+                 class="logo-img" />
+            <h2>MAJ_DB</h2>
+        </div>
+
+        <nav class="sidebar-menu">
+            <a href="/Home/Index">Panel principal</a>
+            <a href="/Servidores/Index">Servidores</a>
+            <a href="/BasesDatos/Index/@Model.IdInstancia">Bases de datos</a>
+            <a href="#">Consultas</a>
+            <a href="#">Respaldos</a>
+            <a href="/Monitoreo/Index">Monitoreo</a>
+            <a href="#">Configuración</a>
+        </nav>
+    </aside>
+
+    <section class="main-content">
+
+        <header class="topbar">
+            <h1>Administración de snapshots</h1>
+
+            <div class="user-info">
+                <span>@User.Identity?.Name</span>
+
+                <form asp-controller="Account"
+                      asp-action="Logout"
+                      method="post">
+                    <button type="submit">Cerrar sesión</button>
+                </form>
+            </div>
+        </header>
+
+        <div class="snapshot-container">
+
+            <a href="/BasesDatos/Index/@Model.IdInstancia">
+                ← Volver a bases de datos
+            </a>
+
+            <section class="servers-welcome">
+                <div>
+                    <h2>@Model.AliasServidor</h2>
+                    <p>Crear y administrar fotografías de bases de datos.</p>
+                </div>
+            </section>
+
+            @if (TempData["MensajeSnapshot"] != null)
+            {
+                <div class="snapshot-message snapshot-success">
+                    @TempData["MensajeSnapshot"]
+                </div>
+            }
+
+            @if (TempData["ErrorSnapshot"] != null)
+            {
+                <div class="snapshot-message snapshot-error">
+                    @TempData["ErrorSnapshot"]
+                </div>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(Model.Mensaje))
+            {
+                <div class="snapshot-message @(Model.OperacionExitosa ? "snapshot-success" : "snapshot-error")">
+                    @Model.Mensaje
+                </div>
+            }
+
+            <section class="snapshot-card">
+
+                <h2>Crear nuevo snapshot</h2>
+
+                <p class="snapshot-description">
+                    El snapshot conservará una vista de la base de datos
+                    en el momento de su creación.
+                </p>
+
+                @if (!Model.BasesDatosDisponibles.Any())
+                {
+                    <p>No hay bases de datos disponibles.</p>
+                }
+                else
+                {
+                    <form asp-controller="BasesDatos"
+                          asp-action="CrearSnapshot"
+                          method="post">
+
+                        @Html.AntiForgeryToken()
+
+                        <input type="hidden"
+                               asp-for="IdInstancia" />
+
+                        <label asp-for="NombreBaseDatos">
+                            Base de datos original
+                        </label>
+
+                        <select asp-for="NombreBaseDatos">
+                            <option value="">
+                                Selecciona una base de datos
+                            </option>
+
+                            @foreach (var nombre in Model.BasesDatosDisponibles)
+                            {
+                                <option value="@nombre">@nombre</option>
+                            }
+                        </select>
+
+                        <span asp-validation-for="NombreBaseDatos"
+                              class="validation-error"></span>
+
+                        <label asp-for="NombreSnapshot">
+                            Nombre del snapshot
+                        </label>
+
+                        <input asp-for="NombreSnapshot"
+                               placeholder="Ejemplo: Hospital_Snapshot_01"
+                               autocomplete="off" />
+
+                        <span asp-validation-for="NombreSnapshot"
+                              class="validation-error"></span>
+
+                        <button type="submit"
+                                class="snapshot-button"
+                                onclick="return confirm('¿Deseas crear este snapshot?');">
+                            Crear snapshot
+                        </button>
+
+                        <div asp-validation-summary="ModelOnly"
+                             class="validation-error">
+                        </div>
+
+                    </form>
+                }
+
+            </section>
+
+            <section class="snapshot-card">
+
+                <h2>Snapshots registrados</h2>
+
+                @if (!Model.Snapshots.Any())
+                {
+                    <p>No hay snapshots registrados en esta instancia.</p>
+                }
+                else
+                {
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Nombre</th>
+                                    <th>Base original</th>
+                                    <th>Fecha de creación</th>
+                                    <th>Estado</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                @foreach (var snapshot in Model.Snapshots)
+                                {
+                                    <tr>
+                                        <td>@snapshot.NombreSnapshot</td>
+                                        <td>@snapshot.NombreBaseOriginal</td>
+                                        <td>@snapshot.FechaCreacion.ToString("dd/MM/yyyy HH:mm:ss")</td>
+                                        <td>@snapshot.Estado</td>
+                                        <td>
+                                            <form asp-controller="BasesDatos"
+                                                  asp-action="EliminarSnapshot"
+                                                  method="post"
+                                                  onsubmit="return confirm('¿Estás segura de eliminar este snapshot?');">
+
+                                                @Html.AntiForgeryToken()
+
+                                                <input type="hidden"
+                                                       name="idInstancia"
+                                                       value="@Model.IdInstancia" />
+
+                                                <input type="hidden"
+                                                       name="nombreSnapshot"
+                                                       value="@snapshot.NombreSnapshot" />
+
+                                                <button type="submit"
+                                                        class="delete-button">
+                                                    Eliminar
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+
+            </section>
+
+        </div>
+
+    </section>
+</main>
+
+<script src="~/js/paginas-recientes.js"></script>
+
+</body>
+</html>

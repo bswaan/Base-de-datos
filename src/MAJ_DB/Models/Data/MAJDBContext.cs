@@ -1,6 +1,4 @@
 
-
-
 using Microsoft.EntityFrameworkCore;
 using MAJ_DB.Models;
 
@@ -21,7 +19,14 @@ namespace MAJ_DB.Models.Data
 
         // Consultas optimizadas de la Unidad 4
         public DbSet<ConsultaOptimizada> ConsultasOptimizadas { get; set; }
+
         // Historial de monitoreo de las instancias
-public DbSet<HistorialMonitoreo> HistorialMonitoreo { get; set; }
+        public DbSet<HistorialMonitoreo> HistorialMonitoreo { get; set; }
+
+        // Historial de almacenamiento
+        public DbSet<HistorialAlmacenamiento> HistorialAlmacenamiento { get; set; }
+
+        // Registro de movimientos de archivos
+        public DbSet<MovimientoArchivoPendiente> MovimientosArchivosPendientes { get; set; }
     }
 }

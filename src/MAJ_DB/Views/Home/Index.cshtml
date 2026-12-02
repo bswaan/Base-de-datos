@@ -1,5 +1,6 @@
 
 @model IEnumerable<MAJ_DB.Models.ViewModels.ServidorOverviewViewModel>
+
 @{
     ViewData["Title"] = "Panel principal";
     Layout = null;
@@ -71,6 +72,11 @@
 
         .status-disconnected {
             color: #D93636;
+            font-weight: bold;
+        }
+
+        .status-disabled {
+            color: #777;
             font-weight: bold;
         }
 
@@ -164,6 +170,69 @@
             color: #777;
         }
 
+        /* Capacity Planning */
+        .capacity-card {
+            margin-top: 20px;
+            padding: 18px;
+            border-radius: 14px;
+            background: #F8FAFF;
+            border: 1px solid #C8D4DF;
+        }
+
+        .capacity-card h4 {
+            color: #5275FF;
+            margin-bottom: 15px;
+        }
+
+        .capacity-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .capacity-item {
+            background: white;
+            padding: 14px;
+            border-radius: 10px;
+            border: 1px solid #E1E7ED;
+            min-width: 0;
+        }
+
+        .capacity-item small {
+            display: block;
+            color: #526579;
+            margin-bottom: 8px;
+        }
+
+        .capacity-item strong {
+            font-size: 17px;
+            color: #111;
+            overflow-wrap: anywhere;
+        }
+
+        .semaphore {
+            display: inline-block;
+            margin-top: 8px;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        .semaphore-green {
+            color: #16864A;
+        }
+
+        .semaphore-yellow {
+            color: #C58A00;
+        }
+
+        .semaphore-red {
+            color: #D93636;
+        }
+
+        .semaphore-unknown {
+            color: #777;
+        }
+
         /* Historial de monitoreo */
         .history-card {
             background: white;
@@ -206,6 +275,13 @@
             text-align: center;
             color: #526579;
         }
+
+        @@media (max-width: 500px) {
+            .metric-grid,
+            .capacity-grid {
+                grid-template-columns: 1fr;
+            }
+        }
     </style>
 </head>
 
@@ -227,8 +303,8 @@
                 <a href="/BasesDatos/Index">Bases de datos</a>
                 <a href="/Consultas/Index">Consultas</a>
                 <a href="#">Respaldos</a>
-                <a href="#">Monitoreo</a>
-                <a href="#">Configuración</a>
+<a href="/Home/Index#historial">Monitoreo</a>
+     <a href="#">Configuración</a>
             </nav>
 
         </aside>
@@ -259,8 +335,8 @@
             <section class="quick-access">
                 <a href="/Servidores/Index">Servidores registrados</a>
                 <a href="/BasesDatos/Index">Administración de bases de datos</a>
-                <a href="#historial">Monitoreo</a>
-                <a href="/Consultas/Index">Consultas optimizadas</a>
+<a href="/Monitoreo/Index">Monitoreo</a>
+ <a href="/Consultas/Index">Consultas optimizadas</a>
             </section>
 
             <h2>Overview por instancia</h2>
@@ -320,6 +396,10 @@
                                 {
                                     <span class="status-connected">● Conectado</span>
                                 }
+                                else if (servidor.EstadoMonitoreo == "Deshabilitado")
+                                {
+                                    <span class="status-disabled">● Deshabilitado</span>
+                                }
                                 else
                                 {
                                     <span class="status-disconnected">● Desconectado</span>
@@ -332,6 +412,7 @@
                                     ?? "Sin registro")
                             </p>
 
+                            <!-- Métricas generales -->
                             <div class="metric-grid">
 
                                 <div class="metric">
@@ -352,7 +433,7 @@
                                     <small>Utilización de CPU de SQL Server</small>
                                     <strong>
                                         @(servidor.PorcentajeUsoCPU.HasValue
-                                            ? $"{servidor.PorcentajeUsoCPU.Value:N0} %"
+                                            ? $"{servidor.PorcentajeUsoCPU.Value:N2} %"
                                             : "N/D")
                                     </strong>
                                 </div>
@@ -401,6 +482,104 @@
 
                             </div>
 
+                            <!-- Capacity Planning -->
+                            <div class="capacity-card">
+
+                                <h4>Capacity Planning</h4>
+
+                                <div class="capacity-grid">
+
+                                    <!-- CPU -->
+                                    <div class="capacity-item">
+                                        <small>Utilización de CPU</small>
+
+                                        <strong>
+                                            @(servidor.PorcentajeUsoCPU.HasValue
+                                                ? $"{servidor.PorcentajeUsoCPU.Value:N2} %"
+                                                : "N/D")
+                                        </strong>
+
+                                        <span class="semaphore @(
+                                            servidor.EstadoCPU == "Verde" ? "semaphore-green" :
+                                            servidor.EstadoCPU == "Amarillo" ? "semaphore-yellow" :
+                                            servidor.EstadoCPU == "Rojo" ? "semaphore-red" :
+                                            "semaphore-unknown")">
+                                            ● @servidor.EstadoCPU
+                                        </span>
+                                    </div>
+
+                                    <!-- RAM -->
+                                    <div class="capacity-item">
+                                        <small>RAM utilizada</small>
+
+                                        <strong>
+                                            @(servidor.PorcentajeRAMUtilizada.HasValue
+                                                ? $"{servidor.PorcentajeRAMUtilizada.Value:N2} %"
+                                                : "N/D")
+                                        </strong>
+
+                                        <span class="semaphore @(
+                                            servidor.EstadoRAM == "Verde" ? "semaphore-green" :
+                                            servidor.EstadoRAM == "Amarillo" ? "semaphore-yellow" :
+                                            servidor.EstadoRAM == "Rojo" ? "semaphore-red" :
+                                            "semaphore-unknown")">
+                                            ● @servidor.EstadoRAM
+                                        </span>
+                                    </div>
+
+                                    <!-- Almacenamiento -->
+                                    <div class="capacity-item">
+                                        <small>Almacenamiento utilizado</small>
+
+                                        <strong>
+                                            @(servidor.PorcentajeAlmacenamientoUtilizado.HasValue
+                                                ? $"{servidor.PorcentajeAlmacenamientoUtilizado.Value:N2} %"
+                                                : "N/D")
+                                        </strong>
+
+                                        <span class="semaphore @(
+                                            servidor.EstadoAlmacenamiento == "Verde" ? "semaphore-green" :
+                                            servidor.EstadoAlmacenamiento == "Amarillo" ? "semaphore-yellow" :
+                                            servidor.EstadoAlmacenamiento == "Rojo" ? "semaphore-red" :
+                                            "semaphore-unknown")">
+                                            ● @servidor.EstadoAlmacenamiento
+                                        </span>
+                                    </div>
+
+                                    <!-- IO Stall -->
+                                    <div class="capacity-item">
+                                        <small>Latencia promedio de IO</small>
+
+                                        <strong>
+                                            Lectura:
+                                            @(servidor.LatenciaLecturaMs.HasValue
+                                                ? $"{servidor.LatenciaLecturaMs.Value:N2} ms"
+                                                : "N/D")
+                                        </strong>
+
+                                        <br />
+
+                                        <strong>
+                                            Escritura:
+                                            @(servidor.LatenciaEscrituraMs.HasValue
+                                                ? $"{servidor.LatenciaEscrituraMs.Value:N2} ms"
+                                                : "N/D")
+                                        </strong>
+
+                                        <br />
+
+                                        <span class="semaphore @(
+                                            servidor.EstadoIO == "Verde" ? "semaphore-green" :
+                                            servidor.EstadoIO == "Amarillo" ? "semaphore-yellow" :
+                                            servidor.EstadoIO == "Rojo" ? "semaphore-red" :
+                                            "semaphore-unknown")">
+                                            ● @servidor.EstadoIO
+                                        </span>
+                                    </div>
+
+                                </div>
+                            </div>
+
                             <p>
                                 <strong>Hora de arranque:</strong>
                                 @(servidor.HoraArranque?.ToString("dd/MM/yyyy HH:mm")
@@ -439,7 +618,9 @@
                                 }
                             }
 
+                            <!-- Health Score -->
                             <div class="health-card">
+
                                 <div class="health-header">
                                     <strong>Health Score</strong>
 
@@ -459,6 +640,7 @@
                                 <p class="@healthClass">
                                     <strong>Estado:</strong> @healthLabel
                                 </p>
+
                             </div>
 
                         </article>
@@ -559,6 +741,8 @@
         </script>
 
     </main>
+
     <script src="~/js/paginas-recientes.js"></script>
+
 </body>
 </html>

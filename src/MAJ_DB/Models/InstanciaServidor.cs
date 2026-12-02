@@ -39,7 +39,7 @@ namespace MAJ_DB.Models
         public bool TrustServerCertificate { get; set; } = false;
 
         public bool Activa { get; set; } = true;
-
+public bool MonitoreoHabilitado { get; set; } = true;
         public DateTime FechaRegistro { get; set; } = DateTime.Now;
 
         // Etiquetas configurables para clasificar el servidor.

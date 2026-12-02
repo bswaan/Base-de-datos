@@ -47,6 +47,14 @@ public class HomeController : Controller
                 EstadoMonitoreo = "Sin comprobar"
             };
 
+            // Comprobar si el monitoreo está habilitado.
+            if (!servidor.MonitoreoHabilitado)
+            {
+                datos.EstadoMonitoreo = "Deshabilitado";
+                overview.Add(datos);
+                continue;
+            }
+
             try
             {
                 // Detectar si se trata de LocalDB.
@@ -165,79 +173,131 @@ public class HomeController : Controller
                         ) v
                     ) almacenamiento;";
 
-                using var comando = new SqlCommand(
+                using (var comando = new SqlCommand(
                     consulta,
-                    conexion);
-
-                using var lector = await comando.ExecuteReaderAsync();
-
-                if (await lector.ReadAsync())
+                    conexion))
                 {
-                    datos.VersionMotor =
-                        lector["VersionMotor"].ToString() ?? "";
+                    using var lector = await comando.ExecuteReaderAsync();
 
-                    datos.Host =
-                        lector["Host"].ToString() ?? "";
+                    if (await lector.ReadAsync())
+                    {
+                        datos.VersionMotor =
+                            lector["VersionMotor"].ToString() ?? "";
 
-                    datos.DireccionIP =
-                        lector["DireccionIP"] == DBNull.Value
-                            ? "No disponible"
-                            : lector["DireccionIP"].ToString()!;
+                        datos.Host =
+                            lector["Host"].ToString() ?? "";
 
-                    datos.SistemaOperativo =
-                        lector["SistemaOperativo"].ToString() ?? "";
+                        datos.DireccionIP =
+                            lector["DireccionIP"] == DBNull.Value
+                                ? "No disponible"
+                                : lector["DireccionIP"].ToString()!;
 
-                    datos.HoraArranque =
-                        Convert.ToDateTime(lector["HoraArranque"]);
+                        datos.SistemaOperativo =
+                            lector["SistemaOperativo"].ToString() ?? "";
 
-                    datos.ProcesadoresLogicos =
-                        Convert.ToInt32(
-                            lector["ProcesadoresLogicos"]);
+                        datos.HoraArranque =
+                            Convert.ToDateTime(lector["HoraArranque"]);
 
-                    datos.PlanificadoresCPU =
-                        Convert.ToInt32(
-                            lector["PlanificadoresCPU"]);
+                        datos.ProcesadoresLogicos =
+                            Convert.ToInt32(
+                                lector["ProcesadoresLogicos"]);
 
-                    // Utilización de CPU de SQL Server.
-                    datos.PorcentajeUsoCPU =
-                        lector["PorcentajeUsoCPU"] == DBNull.Value
-                            ? null
-                            : Convert.ToDecimal(
-                                lector["PorcentajeUsoCPU"]);
+                        datos.PlanificadoresCPU =
+                            Convert.ToInt32(
+                                lector["PlanificadoresCPU"]);
 
-                    // Memoria RAM.
-                    datos.RAMTotalMB =
-                        Convert.ToDecimal(lector["RAMTotalMB"]);
+                        // Utilización de CPU de SQL Server.
+                        datos.PorcentajeUsoCPU =
+                            lector["PorcentajeUsoCPU"] == DBNull.Value
+                                ? null
+                                : Convert.ToDecimal(
+                                    lector["PorcentajeUsoCPU"]);
 
-                    datos.RAMDisponibleMB =
-                        Convert.ToDecimal(lector["RAMDisponibleMB"]);
+                        // Memoria RAM.
+                        datos.RAMTotalMB =
+                            Convert.ToDecimal(lector["RAMTotalMB"]);
 
-                    datos.RAMUtilizadaSQLServerMB =
-                        Convert.ToDecimal(
-                            lector["RAMUtilizadaSQLServerMB"]);
+                        datos.RAMDisponibleMB =
+                            Convert.ToDecimal(lector["RAMDisponibleMB"]);
 
-                    // Almacenamiento.
-                    datos.AlmacenamientoAsignadoMB =
-                        lector["CapacidadGB"] == DBNull.Value
-                            ? null
-                            : Convert.ToDecimal(
-                                lector["CapacidadGB"]) * 1024;
+                        datos.RAMUtilizadaSQLServerMB =
+                            Convert.ToDecimal(
+                                lector["RAMUtilizadaSQLServerMB"]);
 
-                    datos.AlmacenamientoDisponibleMB =
-                        lector["DisponibleGB"] == DBNull.Value
-                            ? null
-                            : Convert.ToDecimal(
-                                lector["DisponibleGB"]) * 1024;
+                        // Almacenamiento.
+                        datos.AlmacenamientoAsignadoMB =
+                            lector["CapacidadGB"] == DBNull.Value
+                                ? null
+                                : Convert.ToDecimal(
+                                    lector["CapacidadGB"]) * 1024;
 
-                    datos.AlmacenamientoUtilizadoMB =
-                        lector["UtilizadoGB"] == DBNull.Value
-                            ? null
-                            : Convert.ToDecimal(
-                                lector["UtilizadoGB"]) * 1024;
+                        datos.AlmacenamientoDisponibleMB =
+                            lector["DisponibleGB"] == DBNull.Value
+                                ? null
+                                : Convert.ToDecimal(
+                                    lector["DisponibleGB"]) * 1024;
+
+                        datos.AlmacenamientoUtilizadoMB =
+                            lector["UtilizadoGB"] == DBNull.Value
+                                ? null
+                                : Convert.ToDecimal(
+                                    lector["UtilizadoGB"]) * 1024;
+                    }
+                }
+
+                // Consultar IO Stall de manera independiente.
+                // Son promedios acumulados desde el inicio de SQL Server
+                // o desde el último reinicio de las estadísticas.
+                const string consultaIO = @"
+                    SELECT
+                        CAST(
+                            SUM(io_stall_read_ms) AS decimal(18,2)
+                        ) / NULLIF(SUM(num_of_reads), 0)
+                            AS LatenciaLecturaMs,
+
+                        CAST(
+                            SUM(io_stall_write_ms) AS decimal(18,2)
+                        ) / NULLIF(SUM(num_of_writes), 0)
+                            AS LatenciaEscrituraMs
+                    FROM sys.dm_io_virtual_file_stats(NULL, NULL);";
+
+                try
+                {
+                    using var comandoIO = new SqlCommand(
+                        consultaIO,
+                        conexion);
+
+                    using var lectorIO =
+                        await comandoIO.ExecuteReaderAsync();
+
+                    if (await lectorIO.ReadAsync())
+                    {
+                        datos.LatenciaLecturaMs =
+                            lectorIO["LatenciaLecturaMs"] == DBNull.Value
+                                ? null
+                                : Convert.ToDecimal(
+                                    lectorIO["LatenciaLecturaMs"]);
+
+                        datos.LatenciaEscrituraMs =
+                            lectorIO["LatenciaEscrituraMs"] == DBNull.Value
+                                ? null
+                                : Convert.ToDecimal(
+                                    lectorIO["LatenciaEscrituraMs"]);
+                    }
+                }
+                catch (SqlException)
+                {
+                    // Si no hay permisos para consultar IO Stall,
+                    // las demás métricas siguen disponibles.
+                    datos.LatenciaLecturaMs = null;
+                    datos.LatenciaEscrituraMs = null;
                 }
 
                 datos.EstadoMonitoreo = "Conectado";
                 datos.UltimoChequeo = DateTime.Now;
+
+                // Calcular porcentajes y semáforos.
+                CalcularCapacityPlanning(datos);
 
                 // Calcular puntuación de salud.
                 datos.HealthScore = CalcularHealthScore(datos);
@@ -263,10 +323,10 @@ public class HomeController : Controller
             overview.Add(datos);
         }
 
-        // Guardar todos los registros del monitoreo.
+        // Guardar los registros de las instancias monitoreadas.
         await _context.SaveChangesAsync();
 
-        // Consultar los últimos 10 registros.
+        // Consultar los últimos 10 registros del historial.
         ViewBag.HistorialMonitoreo =
             await _context.HistorialMonitoreo
                 .AsNoTracking()
@@ -276,6 +336,90 @@ public class HomeController : Controller
                 .ToListAsync();
 
         return View(overview);
+    }
+
+    // Calcular porcentajes y semáforos de Capacity Planning.
+    private void CalcularCapacityPlanning(
+        ServidorOverviewViewModel servidor)
+    {
+        // CPU: porcentaje de uso del proceso de SQL Server.
+        servidor.EstadoCPU =
+            ObtenerEstado(servidor.PorcentajeUsoCPU, 70, 85);
+
+        // RAM: porcentaje utilizado por el sistema operativo.
+        if (servidor.RAMTotalMB.HasValue &&
+            servidor.RAMDisponibleMB.HasValue &&
+            servidor.RAMTotalMB.Value > 0)
+        {
+            servidor.PorcentajeRAMUtilizada =
+                ((servidor.RAMTotalMB.Value -
+                  servidor.RAMDisponibleMB.Value) /
+                  servidor.RAMTotalMB.Value) * 100;
+        }
+
+        servidor.EstadoRAM =
+            ObtenerEstado(servidor.PorcentajeRAMUtilizada, 80, 90);
+
+        // Almacenamiento: porcentaje utilizado en los volúmenes consultados.
+        if (servidor.AlmacenamientoAsignadoMB.HasValue &&
+            servidor.AlmacenamientoUtilizadoMB.HasValue &&
+            servidor.AlmacenamientoAsignadoMB.Value > 0)
+        {
+            servidor.PorcentajeAlmacenamientoUtilizado =
+                (servidor.AlmacenamientoUtilizadoMB.Value /
+                 servidor.AlmacenamientoAsignadoMB.Value) * 100;
+        }
+
+        servidor.EstadoAlmacenamiento =
+            ObtenerEstado(
+                servidor.PorcentajeAlmacenamientoUtilizado,
+                80,
+                90);
+
+        // IO: se toma el peor estado entre lectura y escritura.
+        string estadoLectura =
+            ObtenerEstado(servidor.LatenciaLecturaMs, 10, 20);
+
+        string estadoEscritura =
+            ObtenerEstado(servidor.LatenciaEscrituraMs, 10, 20);
+
+        if (estadoLectura == "Sin datos" ||
+            estadoEscritura == "Sin datos")
+        {
+            servidor.EstadoIO = "Sin datos";
+        }
+        else if (estadoLectura == "Rojo" ||
+                 estadoEscritura == "Rojo")
+        {
+            servidor.EstadoIO = "Rojo";
+        }
+        else if (estadoLectura == "Amarillo" ||
+                 estadoEscritura == "Amarillo")
+        {
+            servidor.EstadoIO = "Amarillo";
+        }
+        else
+        {
+            servidor.EstadoIO = "Verde";
+        }
+    }
+
+    // Determinar el estado de un recurso según sus umbrales.
+    private string ObtenerEstado(
+        decimal? valor,
+        decimal limiteAmarillo,
+        decimal limiteRojo)
+    {
+        if (!valor.HasValue)
+            return "Sin datos";
+
+        if (valor.Value > limiteRojo)
+            return "Rojo";
+
+        if (valor.Value >= limiteAmarillo)
+            return "Amarillo";
+
+        return "Verde";
     }
 
     // Calcular Health Score considerando CPU, RAM y almacenamiento.
@@ -351,7 +495,7 @@ public class HomeController : Controller
         return View(new ErrorViewModel
         {
             RequestId = Activity.Current?.Id ??
-                       HttpContext.TraceIdentifier
+                        HttpContext.TraceIdentifier
         });
     }
 }

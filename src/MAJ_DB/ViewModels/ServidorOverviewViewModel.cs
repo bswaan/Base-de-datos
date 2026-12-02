@@ -36,5 +36,19 @@ namespace MAJ_DB.Models.ViewModels
 
         // Salud
         public decimal? HealthScore { get; set; }
+
+        // Capacity Planning: IO Stall
+        public decimal? LatenciaLecturaMs { get; set; }
+        public decimal? LatenciaEscrituraMs { get; set; }
+
+        // Porcentajes de utilización
+        public decimal? PorcentajeRAMUtilizada { get; set; }
+        public decimal? PorcentajeAlmacenamientoUtilizado { get; set; }
+
+        // Semáforos
+        public string EstadoCPU { get; set; } = "Sin datos";
+        public string EstadoRAM { get; set; } = "Sin datos";
+        public string EstadoAlmacenamiento { get; set; } = "Sin datos";
+        public string EstadoIO { get; set; } = "Sin datos";
     }
 }

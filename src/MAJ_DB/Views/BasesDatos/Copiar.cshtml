@@ -1,0 +1,221 @@
+
+@model MAJ_DB.Models.ViewModels.CopiaBaseDatosViewModel
+
+@{
+    ViewData["Title"] = "Copiar base de datos";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>MAJ_DB | Copiar base de datos</title>
+
+    <link rel="stylesheet" href="~/css/dashboard.css" />
+    <link rel="stylesheet" href="~/css/servidores.css" />
+
+    <style>
+        .copy-container {
+            padding: 25px;
+        }
+
+        .copy-card {
+            background: white;
+            padding: 28px;
+            border-radius: 12px;
+            max-width: 750px;
+            margin-top: 25px;
+            box-shadow: 0 2px 10px rgba(0,0,0,.05);
+        }
+
+        .copy-card label {
+            display: block;
+            font-weight: 600;
+            margin: 18px 0 8px;
+        }
+
+        .copy-card input,
+        .copy-card select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 7px;
+            box-sizing: border-box;
+        }
+
+        .copy-button {
+            margin-top: 22px;
+            padding: 12px 22px;
+            border: none;
+            border-radius: 7px;
+            background: #2563eb;
+            color: white;
+            cursor: pointer;
+        }
+
+        .copy-message {
+            padding: 14px;
+            margin-top: 20px;
+            border-radius: 8px;
+            background: #f1f5f9;
+        }
+
+        .copy-success {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .copy-error {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .validation-error {
+            color: #dc2626;
+            font-size: 13px;
+        }
+
+        .copy-description {
+            color: #64748b;
+            margin-top: 8px;
+        }
+    </style>
+</head>
+
+<body>
+
+<main class="dashboard">
+
+    <aside class="sidebar">
+        <div class="sidebar-logo">
+            <img src="~/images/maj-db-logo.jpeg"
+                 alt="Logo MAJ_DB"
+                 class="logo-img" />
+            <h2>MAJ_DB</h2>
+        </div>
+
+        <nav class="sidebar-menu">
+            <a href="/Home/Index">Panel principal</a>
+            <a href="/Servidores/Index">Servidores</a>
+            <a href="/BasesDatos/Index/@Model.IdInstancia">Bases de datos</a>
+            <a href="#">Consultas</a>
+            <a href="#">Respaldos</a>
+            <a href="/Monitoreo/Index">Monitoreo</a>
+            <a href="#">Configuración</a>
+        </nav>
+    </aside>
+
+    <section class="main-content">
+
+        <header class="topbar">
+            <h1>Copiar base de datos</h1>
+
+            <div class="user-info">
+                <span>@User.Identity?.Name</span>
+
+                <form asp-controller="Account"
+                      asp-action="Logout"
+                      method="post">
+                    <button type="submit">Cerrar sesión</button>
+                </form>
+            </div>
+        </header>
+
+        <div class="copy-container">
+
+            <a href="/BasesDatos/Index/@Model.IdInstancia">
+                ← Volver a bases de datos
+            </a>
+
+            <section class="servers-welcome">
+                <div>
+                    <h2>@Model.AliasServidor</h2>
+                    <p>Crear una copia de una base de datos en esta instancia.</p>
+                </div>
+            </section>
+
+            <section class="copy-card">
+
+                <h2>Nueva copia de seguridad y restauración</h2>
+
+                <p class="copy-description">
+                    Se generará un respaldo de la base original y se restaurará
+                    con un nombre diferente. La base original permanecerá intacta.
+                </p>
+
+                @if (!string.IsNullOrWhiteSpace(Model.Mensaje))
+                {
+                    <div class="copy-message @(Model.OperacionExitosa ? "copy-success" : "copy-error")">
+                        @Model.Mensaje
+                    </div>
+                }
+
+                @if (!Model.BasesDatosDisponibles.Any())
+                {
+                    <p>No hay bases de datos de usuario disponibles para copiar.</p>
+                }
+                else
+                {
+                    <form asp-controller="BasesDatos"
+                          asp-action="Copiar"
+                          method="post">
+
+                        @Html.AntiForgeryToken()
+
+                        <input type="hidden"
+                               asp-for="IdInstancia" />
+
+                        <label asp-for="NombreBaseDatos">
+                            Base de datos original
+                        </label>
+
+                        <select asp-for="NombreBaseDatos">
+                            <option value="">Selecciona una base de datos</option>
+
+                            @foreach (var nombre in Model.BasesDatosDisponibles)
+                            {
+                                <option value="@nombre">@nombre</option>
+                            }
+                        </select>
+
+                        <span asp-validation-for="NombreBaseDatos"
+                              class="validation-error"></span>
+
+                        <label asp-for="NombreCopia">
+                            Nombre de la nueva copia
+                        </label>
+
+                        <input asp-for="NombreCopia"
+                               placeholder="Ejemplo: HospitalPrueba_Copia"
+                               autocomplete="off" />
+
+                        <span asp-validation-for="NombreCopia"
+                              class="validation-error"></span>
+
+                        <button type="submit"
+                                class="copy-button"
+                                onclick="return confirm('¿Deseas crear esta copia de la base de datos?');">
+                            Crear copia
+                        </button>
+
+                        <div asp-validation-summary="ModelOnly"
+                             class="validation-error">
+                        </div>
+
+                    </form>
+                }
+
+            </section>
+
+        </div>
+
+    </section>
+</main>
+
+<script src="~/js/paginas-recientes.js"></script>
+
+</body>
+</html>

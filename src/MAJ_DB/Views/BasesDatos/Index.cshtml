@@ -61,9 +61,30 @@
                     <p>Bases de datos encontradas en esta instancia de SQL Server.</p>
                 </div>
 
-                <a href="/Servidores/Index" class="btn-primary">
-                    Volver a servidores
-                </a>
+                <div style="display:flex; gap:12px; flex-wrap:wrap;">
+
+    <a href="/BasesDatos/Crecimiento?id=@ViewBag.IdInstancia"
+       class="btn-primary">
+        <i class="fas fa-chart-line"></i>
+        Crecimiento de almacenamiento
+    </a>
+    <a href="/BasesDatos/Copiar?id=@ViewBag.IdInstancia"
+   class="btn-primary">
+    Copiar base de datos
+</a>
+<a href="/BasesDatos/Snapshot?id=@ViewBag.IdInstancia"
+   class="btn-primary">
+    Administrar snapshots
+</a>
+<a href="/BasesDatos/MoverArchivos?id=@ViewBag.IdInstancia"
+   class="btn-primary">
+    Mover archivos
+</a>
+    <a href="/Servidores/Index" class="btn-primary">
+        Volver a servidores
+    </a>
+
+</div>
             </section>
 
             <section class="servers-section">

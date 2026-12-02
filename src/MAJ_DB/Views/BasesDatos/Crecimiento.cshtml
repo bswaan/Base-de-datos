@@ -1,0 +1,544 @@
+
+@model MAJ_DB.Models.ViewModels.CrecimientoAlmacenamientoViewModel
+@using System.Globalization
+
+@{
+    ViewData["Title"] = "Crecimiento de almacenamiento";
+    Layout = null;
+
+    int anchoGrafica = 800;
+    int altoGrafica = 300;
+    int margen = 55;
+
+    decimal valorMaximo = Model.Mediciones.Any()
+        ? Model.Mediciones.Max(m => m.TamanoMB)
+        : 1;
+
+    if (valorMaximo <= 0)
+    {
+        valorMaximo = 1;
+    }
+
+    var puntosTamano = new List<string>();
+    var puntosUtilizados = new List<string>();
+
+    for (int i = 0; i < Model.Mediciones.Count; i++)
+    {
+        var medicion = Model.Mediciones[i];
+
+        decimal x = Model.Mediciones.Count == 1
+            ? anchoGrafica / 2m
+            : margen + (decimal)i * (anchoGrafica - 2 * margen)
+                / (Model.Mediciones.Count - 1);
+
+        decimal yTamano = altoGrafica - margen -
+            (medicion.TamanoMB / valorMaximo)
+            * (altoGrafica - 2 * margen);
+
+        decimal yUtilizado = altoGrafica - margen -
+            (medicion.EspacioUtilizadoMB / valorMaximo)
+            * (altoGrafica - 2 * margen);
+
+        puntosTamano.Add(
+            $"{x.ToString("0.##", CultureInfo.InvariantCulture)},{yTamano.ToString("0.##", CultureInfo.InvariantCulture)}");
+
+        puntosUtilizados.Add(
+            $"{x.ToString("0.##", CultureInfo.InvariantCulture)},{yUtilizado.ToString("0.##", CultureInfo.InvariantCulture)}");
+    }
+}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>MAJ_DB | Crecimiento de almacenamiento</title>
+
+    <link rel="stylesheet" href="~/css/dashboard.css" />
+    <link rel="stylesheet" href="~/css/servidores.css" />
+
+    <style>
+        .growth-container {
+            padding: 25px;
+        }
+
+        .growth-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 25px;
+        }
+
+        .growth-header p {
+            color: #777;
+            margin-top: 6px;
+        }
+
+        .growth-card {
+            background: white;
+            border-radius: 12px;
+            padding: 22px;
+            margin-bottom: 22px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        .growth-selector {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .growth-selector select {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            min-width: 220px;
+        }
+
+        .growth-button {
+            padding: 10px 18px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .growth-metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 18px;
+            margin-bottom: 22px;
+        }
+
+        .growth-metric {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        .growth-metric span {
+            display: block;
+            color: #777;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+
+        .growth-metric strong {
+            font-size: 23px;
+            color: #2563eb;
+        }
+
+        .growth-chart {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        .growth-chart svg {
+            width: 100%;
+            min-width: 500px;
+            height: auto;
+        }
+
+        .chart-legend {
+            display: flex;
+            gap: 22px;
+            flex-wrap: wrap;
+            margin-top: 15px;
+            font-size: 14px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .legend-color {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .growth-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .growth-table th,
+        .growth-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        .growth-table th {
+            background: #f5f7fb;
+        }
+
+        .growth-status {
+            padding: 12px;
+            border-radius: 8px;
+            background: #f1f5f9;
+            color: #334155;
+            margin-top: 15px;
+        }
+
+        .growth-empty {
+            text-align: center;
+            padding: 35px;
+            color: #777;
+        }
+
+        .growth-back {
+            display: inline-block;
+            margin-bottom: 18px;
+            text-decoration: none;
+            color: #2563eb;
+        }
+
+        @@media (max-width: 700px) {
+            .growth-container {
+                padding: 12px;
+            }
+
+            .growth-table {
+                min-width: 650px;
+            }
+
+            .growth-table-container {
+                overflow-x: auto;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<main class="dashboard">
+
+    <aside class="sidebar">
+        <div class="sidebar-logo">
+            <img src="~/images/maj-db-logo.jpeg"
+                 alt="Logo MAJ_DB"
+                 class="logo-img" />
+            <h2>MAJ_DB</h2>
+        </div>
+
+        <nav class="sidebar-menu">
+            <a href="/Home/Index">Panel principal</a>
+            <a href="/Servidores/Index">Servidores</a>
+            <a href="/BasesDatos/Index/@Model.IdInstancia">Bases de datos</a>
+            <a href="#">Consultas</a>
+            <a href="#">Respaldos</a>
+            <a href="/Monitoreo/Index">Monitoreo</a>
+            <a href="#">Configuración</a>
+        </nav>
+    </aside>
+
+    <section class="main-content">
+
+        <header class="topbar">
+            <h1>Crecimiento de almacenamiento</h1>
+
+            <div class="user-info">
+                <span>@User.Identity?.Name</span>
+
+                <form asp-controller="Account"
+                      asp-action="Logout"
+                      method="post">
+                    <button type="submit">Cerrar sesión</button>
+                </form>
+            </div>
+        </header>
+
+        <div class="growth-container">
+
+            <a href="/BasesDatos/Index/@Model.IdInstancia"
+               class="growth-back">
+                ← Volver a bases de datos
+            </a>
+
+            <div class="growth-header">
+                <div>
+                    <h2>@Model.AliasServidor</h2>
+                    <p>Historial y análisis del crecimiento de almacenamiento.</p>
+                </div>
+            </div>
+
+            <section class="growth-card">
+                <form method="get"
+                      action="/BasesDatos/Crecimiento"
+                      class="growth-selector">
+
+                    <input type="hidden"
+                           name="id"
+                           value="@Model.IdInstancia" />
+
+                    <label for="nombreBaseDatos">
+                        Seleccionar base de datos:
+                    </label>
+
+                    <select name="nombreBaseDatos"
+                            id="nombreBaseDatos"
+                            required>
+
+                        @foreach (var nombre in Model.BasesDatosDisponibles)
+                        {
+                            if (nombre == Model.NombreBaseDatos)
+                            {
+                                <option value="@nombre" selected>
+                                    @nombre
+                                </option>
+                            }
+                            else
+                            {
+                                <option value="@nombre">
+                                    @nombre
+                                </option>
+                            }
+                        }
+                    </select>
+
+                    <button type="submit" class="growth-button">
+                        Consultar
+                    </button>
+                </form>
+            </section>
+
+            @if (!Model.BasesDatosDisponibles.Any())
+            {
+                <section class="growth-card growth-empty">
+                    <h3>No hay mediciones disponibles</h3>
+                    <p>
+                        Primero consulta el listado de bases de datos
+                        para comenzar a registrar su almacenamiento.
+                    </p>
+                </section>
+            }
+            else
+            {
+                <div class="growth-metrics">
+
+                    <div class="growth-metric">
+                        <span>Mediciones registradas</span>
+                        <strong>@Model.Mediciones.Count</strong>
+                    </div>
+
+                    <div class="growth-metric">
+                        <span>Crecimiento registrado</span>
+                        <strong>
+                            @(Model.CrecimientoMB.HasValue
+                                ? $"{Model.CrecimientoMB.Value:N2} MB"
+                                : "Sin datos")
+                        </strong>
+                    </div>
+
+                    <div class="growth-metric">
+                        <span>Promedio diario</span>
+                        <strong>
+                            @(Model.CrecimientoPromedioDiarioMB.HasValue
+                                ? $"{Model.CrecimientoPromedioDiarioMB.Value:N2} MB"
+                                : "Sin datos")
+                        </strong>
+                    </div>
+
+                    <div class="growth-metric">
+                        <span>Proyección a 30 días</span>
+                        <strong>
+                            @(Model.Proyeccion30DiasMB.HasValue
+                                ? $"{Model.Proyeccion30DiasMB.Value:N2} MB"
+                                : "Sin datos")
+                        </strong>
+                    </div>
+
+                </div>
+
+                <section class="growth-card">
+                    <h2>Historial de almacenamiento</h2>
+
+                    <p>
+                        Base de datos:
+                        <strong>@Model.NombreBaseDatos</strong>
+                    </p>
+
+                    @if (Model.Mediciones.Any())
+                    {
+                        <div class="growth-chart">
+                            <svg viewBox="0 0 800 300"
+                                 role="img"
+                                 aria-label="Gráfica histórica del almacenamiento">
+
+                                @for (int i = 0; i <= 4; i++)
+                                {
+                                    int y = margen +
+                                        i * (altoGrafica - 2 * margen) / 4;
+
+                                    <line x1="@margen"
+                                          y1="@y"
+                                          x2="@(anchoGrafica - margen)"
+                                          y2="@y"
+                                          stroke="#e5e7eb"
+                                          stroke-width="1" />
+                                }
+
+                                <line x1="@margen"
+                                      y1="@margen"
+                                      x2="@margen"
+                                      y2="@(altoGrafica - margen)"
+                                      stroke="#94a3b8" />
+
+                                <line x1="@margen"
+                                      y1="@(altoGrafica - margen)"
+                                      x2="@(anchoGrafica - margen)"
+                                      y2="@(altoGrafica - margen)"
+                                      stroke="#94a3b8" />
+
+                                <polyline points="@string.Join(" ", puntosTamano)"
+                                            fill="none"
+                                            stroke="#2563eb"
+                                            stroke-width="3"
+                                            stroke-linejoin="round"
+                                            stroke-linecap="round" />
+
+                                <polyline points="@string.Join(" ", puntosUtilizados)"
+                                            fill="none"
+                                            stroke="#16a34a"
+                                            stroke-width="3"
+                                            stroke-linejoin="round"
+                                            stroke-linecap="round" />
+
+                                @for (int i = 0; i < Model.Mediciones.Count; i++)
+                                {
+                                    var medicion = Model.Mediciones[i];
+
+                                    decimal x = Model.Mediciones.Count == 1
+                                        ? anchoGrafica / 2m
+                                        : margen + (decimal)i *
+                                            (anchoGrafica - 2 * margen) /
+                                            (Model.Mediciones.Count - 1);
+
+                                    decimal y = altoGrafica - margen -
+                                        (medicion.EspacioUtilizadoMB / valorMaximo)
+                                        * (altoGrafica - 2 * margen);
+
+                                    <circle cx="@x.ToString("0.##", CultureInfo.InvariantCulture)"
+                                            cy="@y.ToString("0.##", CultureInfo.InvariantCulture)"
+                                            r="4"
+                                            fill="#16a34a" />
+                                }
+
+                                <text x="@margen"
+                                      y="20"
+                                      font-size="13"
+                                      fill="#64748b">
+                                    MB
+                                </text>
+
+                                <text x="@margen"
+                                      y="@(altoGrafica - 12)"
+                                      font-size="12"
+                                      fill="#64748b">
+                                    Inicio
+                                </text>
+
+                                <text x="@(anchoGrafica - margen)"
+                                      y="@(altoGrafica - 12)"
+                                      text-anchor="end"
+                                      font-size="12"
+                                      fill="#64748b">
+                                    Última medición
+                                </text>
+
+                            </svg>
+                        </div>
+
+                        <div class="chart-legend">
+                            <div class="legend-item">
+                                <span class="legend-color"
+                                      style="background:#2563eb"></span>
+                                Tamaño asignado
+                            </div>
+
+                            <div class="legend-item">
+                                <span class="legend-color"
+                                      style="background:#16a34a"></span>
+                                Espacio utilizado
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="growth-empty">
+                            No hay mediciones para esta base de datos.
+                        </div>
+                    }
+
+                    <div class="growth-status">
+                        <strong>Estado de la proyección:</strong>
+                        @Model.EstadoProyeccion
+                    </div>
+
+                    @if (Model.Proyeccion30DiasMB.HasValue)
+                    {
+                        <p>
+                            La proyección estima el espacio utilizado
+                            dentro de 30 días, suponiendo que se mantenga
+                            el crecimiento promedio registrado.
+                        </p>
+                    }
+                </section>
+
+                <section class="growth-card">
+                    <h2>Detalle de mediciones</h2>
+
+                    @if (Model.Mediciones.Any())
+                    {
+                        <div class="growth-table-container">
+                            <table class="growth-table">
+                                <thead>
+                                    <tr>
+                                        <th>Fecha de registro</th>
+                                        <th>Tamaño asignado (MB)</th>
+                                        <th>Espacio utilizado (MB)</th>
+                                        <th>Espacio libre (MB)</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody>
+                                    @foreach (var medicion in Model.Mediciones)
+                                    {
+                                        <tr>
+                                            <td>
+                                                @medicion.FechaRegistro.ToString("dd/MM/yyyy HH:mm:ss")
+                                            </td>
+                                            <td>@medicion.TamanoMB.ToString("N2")</td>
+                                            <td>@medicion.EspacioUtilizadoMB.ToString("N2")</td>
+                                            <td>@medicion.EspacioLibreMB.ToString("N2")</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <p>No existen registros históricos.</p>
+                    }
+                </section>
+            }
+
+        </div>
+
+    </section>
+</main>
+
+<script src="~/js/paginas-recientes.js"></script>
+
+</body>
+</html>
