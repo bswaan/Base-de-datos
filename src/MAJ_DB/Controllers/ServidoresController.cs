@@ -1,4 +1,3 @@
-
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
@@ -44,7 +43,6 @@ namespace MAJ_DB.Controllers
                     Instancia = instancia
                 };
 
-                // Recuperar el último registro de monitoreo.
                 var historial = await _context.HistorialMonitoreo
                     .AsNoTracking()
                     .Where(h => h.IdInstancia == instancia.IdInstancia)
@@ -62,6 +60,14 @@ namespace MAJ_DB.Controllers
                     servidor.HealthScore = historial.HealthScore;
                     servidor.UltimoChequeo = historial.FechaChequeo;
                     servidor.EstadoMonitoreo = historial.Estado;
+                }
+
+                // Mostrar cuando el monitoreo está deshabilitado.
+                if (!instancia.MonitoreoHabilitado)
+                {
+                    servidor.EstadoMonitoreo = "Deshabilitado";
+                    listado.Add(servidor);
+                    continue;
                 }
 
                 try
@@ -131,7 +137,6 @@ namespace MAJ_DB.Controllers
                             ) AS NumeroBasesDatos;";
 
                     using var comando = new SqlCommand(consulta, conexion);
-
                     using var lector = await comando.ExecuteReaderAsync();
 
                     if (await lector.ReadAsync())
@@ -148,7 +153,6 @@ namespace MAJ_DB.Controllers
                             Convert.ToInt32(lector["NumeroBasesDatos"]);
                     }
 
-                    // La conexión actual fue exitosa.
                     if (historial == null)
                     {
                         servidor.EstadoMonitoreo = "Conectado";
@@ -157,7 +161,6 @@ namespace MAJ_DB.Controllers
                 catch (Exception)
                 {
                     servidor.EstadoMonitoreo = "Desconectado";
-
                     servidor.VersionMotor = "No disponible";
                     servidor.EdicionMotor = "No disponible";
                     servidor.NumeroBasesDatos = 0;
@@ -195,7 +198,6 @@ namespace MAJ_DB.Controllers
 
                 var servidorIngresado = modelo.Servidor.Trim();
 
-                // Detectar si se trata de una instancia LocalDB.
                 bool esLocalDB = servidorIngresado.StartsWith(
                     "(localdb)\\",
                     StringComparison.OrdinalIgnoreCase);
@@ -211,7 +213,6 @@ namespace MAJ_DB.Controllers
                     ConnectTimeout = 10
                 };
 
-                // LocalDB requiere autenticación de Windows.
                 if (esLocalDB &&
                     modelo.TipoAutenticacion != "Windows")
                 {
@@ -277,7 +278,6 @@ namespace MAJ_DB.Controllers
         public async Task<IActionResult> Crear(
             CrearServidorViewModel modelo)
         {
-            // Validar plataforma.
             if (modelo.Plataforma != "SQL Server")
             {
                 ModelState.AddModelError(
@@ -285,7 +285,6 @@ namespace MAJ_DB.Controllers
                     "Selecciona una plataforma válida.");
             }
 
-            // Validar autenticación.
             if (modelo.TipoAutenticacion != "Windows" &&
                 modelo.TipoAutenticacion != "SQL")
             {
@@ -299,7 +298,6 @@ namespace MAJ_DB.Controllers
                     "(localdb)\\",
                     StringComparison.OrdinalIgnoreCase);
 
-            // LocalDB requiere autenticación de Windows.
             if (esLocalDB && modelo.TipoAutenticacion != "Windows")
             {
                 ModelState.AddModelError(
@@ -307,7 +305,6 @@ namespace MAJ_DB.Controllers
                     "LocalDB requiere autenticación de Windows.");
             }
 
-            // Validar credenciales cuando se utiliza autenticación SQL.
             if (modelo.TipoAutenticacion == "SQL")
             {
                 if (string.IsNullOrWhiteSpace(modelo.UsuarioConexion))
@@ -325,7 +322,6 @@ namespace MAJ_DB.Controllers
                 }
             }
 
-            // Validar que el alias no esté registrado.
             var aliasNormalizado = modelo.Alias?.Trim();
 
             if (!string.IsNullOrWhiteSpace(aliasNormalizado))
@@ -347,7 +343,6 @@ namespace MAJ_DB.Controllers
                 return View(modelo);
             }
 
-            // Construir la cadena de conexión.
             var servidorIngresado = modelo.Servidor.Trim();
 
             var constructor = new SqlConnectionStringBuilder
@@ -371,7 +366,6 @@ namespace MAJ_DB.Controllers
                 constructor.Password = modelo.Password!;
             }
 
-            // Verificar la conexión antes de registrar el servidor.
             try
             {
                 using var conexion = new SqlConnection(
@@ -388,7 +382,6 @@ namespace MAJ_DB.Controllers
                 return View(modelo);
             }
 
-            // Cifrar la contraseña antes de guardarla.
             string? passwordProtegido = null;
 
             if (modelo.TipoAutenticacion == "SQL")
@@ -397,7 +390,6 @@ namespace MAJ_DB.Controllers
                     modelo.Password!);
             }
 
-            // Crear la instancia.
             var nuevaInstancia = new InstanciaServidor
             {
                 Alias = aliasNormalizado!,
@@ -414,6 +406,7 @@ namespace MAJ_DB.Controllers
                 Encrypt = modelo.Encrypt,
                 TrustServerCertificate = modelo.TrustServerCertificate,
                 Activa = true,
+                MonitoreoHabilitado = true,
                 FechaRegistro = DateTime.Now,
                 Etiquetas = modelo.Etiquetas?.Trim() ?? string.Empty
             };
@@ -457,6 +450,30 @@ namespace MAJ_DB.Controllers
 
             TempData["Mensaje"] =
                 "Las etiquetas se actualizaron correctamente.";
+
+            return RedirectToAction(nameof(Index));
+        }
+
+        // Habilitar o deshabilitar el monitoreo de una instancia.
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CambiarMonitoreo(int id)
+        {
+            var servidor = await _context.InstanciasServidor
+                .FirstOrDefaultAsync(s => s.IdInstancia == id);
+
+            if (servidor == null)
+            {
+                return NotFound();
+            }
+
+            servidor.MonitoreoHabilitado = !servidor.MonitoreoHabilitado;
+
+            await _context.SaveChangesAsync();
+
+            TempData["Mensaje"] = servidor.MonitoreoHabilitado
+                ? "Monitoreo habilitado correctamente."
+                : "Monitoreo deshabilitado correctamente.";
 
             return RedirectToAction(nameof(Index));
         }

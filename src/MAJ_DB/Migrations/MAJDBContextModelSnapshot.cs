@@ -79,6 +79,41 @@ namespace MAJ_DB.Migrations
                     b.ToTable("ConsultasOptimizadas");
                 });
 
+            modelBuilder.Entity("MAJ_DB.Models.HistorialAlmacenamiento", b =>
+                {
+                    b.Property<int>("IdHistorialAlmacenamiento")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("IdHistorialAlmacenamiento"));
+
+                    b.Property<decimal>("EspacioLibreMB")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("EspacioUtilizadoMB")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("FechaRegistro")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("IdInstancia")
+                        .HasColumnType("int");
+
+                    b.Property<string>("NombreBaseDatos")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<decimal>("TamanoMB")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("IdHistorialAlmacenamiento");
+
+                    b.HasIndex("IdInstancia");
+
+                    b.ToTable("HistorialAlmacenamiento");
+                });
+
             modelBuilder.Entity("MAJ_DB.Models.HistorialMonitoreo", b =>
                 {
                     b.Property<int>("IdHistorial")
@@ -86,6 +121,12 @@ namespace MAJ_DB.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("IdHistorial"));
+
+                    b.Property<decimal?>("AlmacenamientoAsignadoMB")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("AlmacenamientoDisponibleMB")
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<string>("Estado")
                         .IsRequired()
@@ -100,6 +141,24 @@ namespace MAJ_DB.Migrations
 
                     b.Property<int>("IdInstancia")
                         .HasColumnType("int");
+
+                    b.Property<decimal?>("LatenciaEscrituraMs")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("LatenciaLecturaMs")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("MemoriaSqlMB")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("RAMDisponibleMB")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("RAMTotalMB")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("UsoCpuPorcentaje")
+                        .HasColumnType("decimal(5,2)");
 
                     b.HasKey("IdHistorial");
 
@@ -135,6 +194,9 @@ namespace MAJ_DB.Migrations
                     b.Property<DateTime>("FechaRegistro")
                         .HasColumnType("datetime2");
 
+                    b.Property<bool>("MonitoreoHabilitado")
+                        .HasColumnType("bit");
+
                     b.Property<string>("PasswordCifrado")
                         .HasColumnType("nvarchar(max)");
 
@@ -166,6 +228,59 @@ namespace MAJ_DB.Migrations
                     b.HasKey("IdInstancia");
 
                     b.ToTable("InstanciasServidor");
+                });
+
+            modelBuilder.Entity("MAJ_DB.Models.MovimientoArchivoPendiente", b =>
+                {
+                    b.Property<int>("IdMovimientoArchivo")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("IdMovimientoArchivo"));
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime?>("FechaFinalizacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("FechaRegistro")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("IdInstancia")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("IdMovimiento")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("NombreBaseDatos")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("NombreLogico")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("RutaNueva")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RutaOriginal")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("TipoArchivo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("IdMovimientoArchivo");
+
+                    b.ToTable("MovimientosArchivosPendientes");
                 });
 
             modelBuilder.Entity("MAJ_DB.Models.Usuario", b =>
@@ -208,6 +323,17 @@ namespace MAJ_DB.Migrations
                     b.HasKey("IdUsuario");
 
                     b.ToTable("Usuarios");
+                });
+
+            modelBuilder.Entity("MAJ_DB.Models.HistorialAlmacenamiento", b =>
+                {
+                    b.HasOne("MAJ_DB.Models.InstanciaServidor", "InstanciaServidor")
+                        .WithMany()
+                        .HasForeignKey("IdInstancia")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("InstanciaServidor");
                 });
 
             modelBuilder.Entity("MAJ_DB.Models.HistorialMonitoreo", b =>

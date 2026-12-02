@@ -325,37 +325,79 @@
             {
                 <div class="growth-metrics">
 
-                    <div class="growth-metric">
-                        <span>Mediciones registradas</span>
-                        <strong>@Model.Mediciones.Count</strong>
-                    </div>
+                   
+<div class="growth-metrics">
 
-                    <div class="growth-metric">
-                        <span>Crecimiento registrado</span>
-                        <strong>
-                            @(Model.CrecimientoMB.HasValue
-                                ? $"{Model.CrecimientoMB.Value:N2} MB"
-                                : "Sin datos")
-                        </strong>
-                    </div>
+    <div class="growth-metric">
+        <span>Mediciones registradas</span>
+        <strong>@Model.Mediciones.Count</strong>
+    </div>
 
-                    <div class="growth-metric">
-                        <span>Promedio diario</span>
-                        <strong>
-                            @(Model.CrecimientoPromedioDiarioMB.HasValue
-                                ? $"{Model.CrecimientoPromedioDiarioMB.Value:N2} MB"
-                                : "Sin datos")
-                        </strong>
-                    </div>
+    <div class="growth-metric">
+        <span>Crecimiento registrado</span>
+        <strong>
+            @(Model.CrecimientoMB.HasValue
+                ? $"{Model.CrecimientoMB.Value:N2} MB"
+                : "Sin datos")
+        </strong>
+    </div>
 
-                    <div class="growth-metric">
-                        <span>Proyección a 30 días</span>
-                        <strong>
-                            @(Model.Proyeccion30DiasMB.HasValue
-                                ? $"{Model.Proyeccion30DiasMB.Value:N2} MB"
-                                : "Sin datos")
-                        </strong>
-                    </div>
+    <div class="growth-metric">
+        <span>Promedio diario</span>
+        <strong>
+            @(Model.CrecimientoPromedioDiarioMB.HasValue
+                ? $"{Model.CrecimientoPromedioDiarioMB.Value:N2} MB"
+                : "Sin datos")
+        </strong>
+    </div>
+
+    <div class="growth-metric">
+        <span>Proyección a 30 días</span>
+        <strong>
+            @(Model.Proyeccion30DiasMB.HasValue
+                ? $"{Model.Proyeccion30DiasMB.Value:N2} MB"
+                : "Sin datos")
+        </strong>
+    </div>
+
+    <div class="growth-metric">
+        <span>Capacidad asignada</span>
+        <strong>
+            @(Model.CapacidadTotalMB.HasValue
+                ? $"{Model.CapacidadTotalMB.Value:N2} MB"
+                : "Sin datos")
+        </strong>
+    </div>
+
+    <div class="growth-metric">
+        <span>Espacio disponible</span>
+        <strong>
+            @(Model.EspacioDisponibleMB.HasValue
+                ? $"{Model.EspacioDisponibleMB.Value:N2} MB"
+                : "Sin datos")
+        </strong>
+    </div>
+
+    <div class="growth-metric">
+        <span>Ocupación</span>
+        <strong>
+            @(Model.PorcentajeOcupacion.HasValue
+                ? $"{Model.PorcentajeOcupacion.Value:N2}%"
+                : "Sin datos")
+        </strong>
+    </div>
+
+    <div class="growth-metric">
+        <span>Días estimados para consumir el espacio libre</span>
+        <strong>
+            @(Model.DiasEstimadosAgotarCapacidad.HasValue
+                ? $"{Model.DiasEstimadosAgotarCapacidad.Value:N2} días"
+                : "Sin datos")
+        </strong>
+    </div>
+
+</div>
+
 
                 </div>
 

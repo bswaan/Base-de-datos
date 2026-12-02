@@ -40,7 +40,8 @@ builder.Services.AddDbContext<MAJDBContext>(options =>
         builder.Configuration.GetConnectionString("ConexionMAJ_DB")));
 
 builder.Services.AddScoped<OptimizacionService>();
-
+builder.Services.AddScoped<ConexionServidorService>();
+builder.Services.AddScoped<HealthScoreService>();
 // Construir la aplicación.
 var app = builder.Build();
 

@@ -268,9 +268,7 @@ public async Task<IActionResult> Crecimiento(
         .FirstOrDefaultAsync(s => s.IdInstancia == id);
 
     if (servidor == null)
-    {
         return NotFound("No se encontró la instancia.");
-    }
 
     var nombresSistema = new[]
     {
@@ -280,7 +278,6 @@ public async Task<IActionResult> Crecimiento(
         "tempdb"
     };
 
-    // Obtener las bases de datos de usuario con historial.
     var basesDisponibles = await _context.HistorialAlmacenamiento
         .AsNoTracking()
         .Where(h => h.IdInstancia == id &&
@@ -298,11 +295,8 @@ public async Task<IActionResult> Crecimiento(
     };
 
     if (!basesDisponibles.Any())
-    {
         return View(modelo);
-    }
 
-    // Seleccionar la base solicitada o la primera disponible.
     if (string.IsNullOrWhiteSpace(nombreBaseDatos) ||
         !basesDisponibles.Contains(nombreBaseDatos))
     {
@@ -311,7 +305,6 @@ public async Task<IActionResult> Crecimiento(
 
     modelo.NombreBaseDatos = nombreBaseDatos;
 
-    // Consultar las mediciones históricas.
     var historial = await _context.HistorialAlmacenamiento
         .AsNoTracking()
         .Where(h => h.IdInstancia == id &&
@@ -328,7 +321,32 @@ public async Task<IActionResult> Crecimiento(
             EspacioLibreMB = h.EspacioLibreMB
         }).ToList();
 
-    // Calcular crecimiento y proyección.
+    if (historial.Any())
+    {
+        var ultimaMedicion = historial.Last();
+
+        // Capacidad actualmente asignada.
+        modelo.CapacidadTotalMB = ultimaMedicion.TamanoMB;
+
+        // Espacio libre dentro de los archivos asignados.
+        modelo.EspacioDisponibleMB =
+            ultimaMedicion.EspacioLibreMB;
+
+        // Porcentaje de ocupación.
+        if (ultimaMedicion.TamanoMB > 0)
+        {
+            modelo.PorcentajeOcupacion = Math.Round(
+                (ultimaMedicion.EspacioUtilizadoMB /
+                ultimaMedicion.TamanoMB) * 100,
+                2);
+        }
+
+        modelo.EstadoCapacidad =
+            ultimaMedicion.EspacioLibreMB > 0
+                ? "Capacidad disponible"
+                : "Sin espacio libre asignado";
+    }
+
     if (historial.Count >= 2)
     {
         var primeraMedicion = historial.First();
@@ -344,8 +362,6 @@ public async Task<IActionResult> Crecimiento(
 
         modelo.CrecimientoMB = Math.Round(crecimiento, 2);
 
-        // Evitar proyecciones poco confiables con mediciones
-        // tomadas en un intervalo menor a 24 horas.
         if (tiempoTranscurrido.TotalHours >= 24)
         {
             decimal diasTranscurridos =
@@ -366,6 +382,24 @@ public async Task<IActionResult> Crecimiento(
                 crecimientoDiario > 0
                     ? "Proyección disponible"
                     : "Sin crecimiento positivo";
+
+            // Estimar los días para consumir el espacio
+            // libre actualmente asignado.
+            if (crecimientoDiario > 0)
+            {
+                if (ultimaMedicion.EspacioLibreMB > 0)
+                {
+                    modelo.DiasEstimadosAgotarCapacidad =
+                        Math.Round(
+                            ultimaMedicion.EspacioLibreMB /
+                            crecimientoDiario,
+                            2);
+                }
+                else
+                {
+                    modelo.DiasEstimadosAgotarCapacidad = 0;
+                }
+            }
         }
         else
         {
@@ -381,6 +415,7 @@ public async Task<IActionResult> Crecimiento(
 
     return View(modelo);
 }
+
 private SqlConnection CrearConexionServidor(InstanciaServidor servidor)
 {
     string servidorIngresado = servidor.Servidor.Trim();
@@ -1192,6 +1227,28 @@ private async Task CargarDatosSnapshot(
 }
 
 
+// Comprueba rutas desde el contexto del servicio de SQL Server.
+// Esto evita depender de los permisos NTFS del proceso ASP.NET Core.
+private async Task<(bool ExisteArchivo, bool EsDirectorio, bool ExisteDirectorioPadre)>
+    ConsultarExistenciaRutaEnSqlAsync(SqlConnection conexion, string ruta)
+{
+    using var comando = new SqlCommand(
+        "EXEC master.dbo.xp_fileexist @ruta;",
+        conexion);
+
+    comando.Parameters.AddWithValue("@ruta", ruta);
+
+    using var lector = await comando.ExecuteReaderAsync();
+
+    if (!await lector.ReadAsync())
+        return (false, false, false);
+
+    return (
+        Convert.ToInt32(lector[0]) == 1,
+        Convert.ToInt32(lector[1]) == 1,
+        Convert.ToInt32(lector[2]) == 1
+    );
+}
 
 [HttpGet]
 public async Task<IActionResult> MoverArchivos(
@@ -1212,8 +1269,7 @@ public async Task<IActionResult> MoverArchivos(
     {
         IdInstancia = id,
         AliasServidor = servidor.Alias,
-        CarpetaDestino = @"C:\SQLData"
-    };
+CarpetaDestino = @"C:\SQLData_Nuevo"    };
 
     try
     {
@@ -1414,11 +1470,7 @@ public async Task<IActionResult> PrepararMovimiento(
     if (!esLocal)
         return BadRequest("El movimiento está habilitado solamente para la instancia local.");
 
-    const string carpetaDestino = @"C:\SQLData";
-
-    if (!Directory.Exists(carpetaDestino))
-        return BadRequest("No existe la carpeta C:\\SQLData.");
-
+const string carpetaDestino = @"C:\SQLData_Nuevo";
     var modelo = new MoverArchivosViewModel
     {
         IdInstancia = idInstancia,
@@ -1453,6 +1505,13 @@ public async Task<IActionResult> PrepararMovimiento(
         using var conexion = CrearConexionServidor(servidor);
         await conexion.OpenAsync();
 
+        var carpetaDestinoSql = await ConsultarExistenciaRutaEnSqlAsync(
+            conexion, carpetaDestino);
+
+        if (!carpetaDestinoSql.EsDirectorio)
+    throw new DirectoryNotFoundException(
+        $"SQL Server no encuentra la carpeta {carpetaDestino} o no puede acceder a ella.");
+
         // Validar que sea una base de usuario y esté ONLINE.
         using (var validar = new SqlCommand(
             @"SELECT COUNT(*)
@@ -1473,7 +1532,10 @@ public async Task<IActionResult> PrepararMovimiento(
                     "La base no existe, no está ONLINE o es un snapshot.");
         }
 
-        // Consultar todos los archivos físicos.
+        // Consultar primero los metadatos y cerrar el lector antes de
+        // ejecutar xp_fileexist en la misma conexión.
+        var archivosFisicos = new List<(string NombreLogico, string Tipo, string Ruta)>();
+
         using (var comando = new SqlCommand(
             @"SELECT name, type_desc, physical_name
               FROM sys.master_files
@@ -1487,48 +1549,62 @@ public async Task<IActionResult> PrepararMovimiento(
 
             while (await lector.ReadAsync())
             {
-                string tipo = lector["type_desc"].ToString()!;
-                string rutaActual = lector["physical_name"].ToString()!;
-                string nombreLogico = lector["name"].ToString()!;
-
-                if (tipo != "ROWS" && tipo != "LOG")
-                    throw new InvalidOperationException(
-                        $"El archivo de tipo {tipo} requiere un procedimiento especial.");
-
-                if (!System.IO.File.Exists(rutaActual))
-                    throw new FileNotFoundException(
-                        "No se encontró el archivo original.",
-                        rutaActual);
-
-                string nuevaRuta = Path.Combine(
-                    carpetaDestino,
-                    Path.GetFileName(rutaActual));
-
-                if (System.IO.File.Exists(nuevaRuta))
-                    throw new InvalidOperationException(
-                        $"Ya existe un archivo en la ruta de destino: {nuevaRuta}");
-
-                registros.Add(new MovimientoArchivoPendiente
-                {
-                    IdMovimiento = idMovimiento,
-                    IdInstancia = idInstancia,
-                    NombreBaseDatos = nombreBaseDatos,
-                    NombreLogico = nombreLogico,
-                    TipoArchivo = tipo,
-                    RutaOriginal = rutaActual,
-                    RutaNueva = nuevaRuta,
-                    Estado = "Pendiente",
-                    FechaRegistro = DateTime.Now
-                });
-
-                modelo.Archivos.Add(new ArchivoMoverViewModel
-                {
-                    NombreLogico = nombreLogico,
-                    TipoArchivo = tipo,
-                    RutaActual = rutaActual,
-                    NuevaRuta = nuevaRuta
-                });
+                archivosFisicos.Add((
+                    lector["name"].ToString()!,
+                    lector["type_desc"].ToString()!,
+                    lector["physical_name"].ToString()!
+                ));
             }
+        }
+
+        foreach (var archivo in archivosFisicos)
+        {
+            string tipo = archivo.Tipo;
+            string rutaActual = archivo.Ruta;
+            string nombreLogico = archivo.NombreLogico;
+
+            if (tipo != "ROWS" && tipo != "LOG")
+                throw new InvalidOperationException(
+                    $"El archivo de tipo {tipo} requiere un procedimiento especial.");
+
+            var originalSql = await ConsultarExistenciaRutaEnSqlAsync(
+                conexion, rutaActual);
+
+            if (!originalSql.ExisteArchivo)
+                throw new FileNotFoundException(
+                    "SQL Server no encontró el archivo original.", rutaActual);
+
+            string nuevaRuta = Path.Combine(
+                carpetaDestino,
+                Path.GetFileName(rutaActual));
+
+            var destinoSql = await ConsultarExistenciaRutaEnSqlAsync(
+                conexion, nuevaRuta);
+
+            if (destinoSql.ExisteArchivo)
+                throw new InvalidOperationException(
+                    $"Ya existe un archivo en la ruta de destino: {nuevaRuta}");
+
+            registros.Add(new MovimientoArchivoPendiente
+            {
+                IdMovimiento = idMovimiento,
+                IdInstancia = idInstancia,
+                NombreBaseDatos = nombreBaseDatos,
+                NombreLogico = nombreLogico,
+                TipoArchivo = tipo,
+                RutaOriginal = rutaActual,
+                RutaNueva = nuevaRuta,
+                Estado = "Pendiente",
+                FechaRegistro = DateTime.Now
+            });
+
+            modelo.Archivos.Add(new ArchivoMoverViewModel
+            {
+                NombreLogico = nombreLogico,
+                TipoArchivo = tipo,
+                RutaActual = rutaActual,
+                NuevaRuta = nuevaRuta
+            });
         }
 
         if (!registros.Any())
@@ -1712,8 +1788,7 @@ public async Task<IActionResult> CompletarMovimiento(
     if (!esLocal)
         return BadRequest("El movimiento está habilitado solamente para la instancia local.");
 
-    const string carpetaDestino = @"C:\SQLData";
-
+const string carpetaDestino = @"C:\SQLData_Nuevo";
     try
     {
         // Recuperar los registros del movimiento preparado.
@@ -1778,10 +1853,13 @@ public async Task<IActionResult> CompletarMovimiento(
                     $"La ruta no corresponde a {carpetaDestino}: {registro.RutaNueva}");
             }
 
-            if (!System.IO.File.Exists(rutaCompleta))
+            var archivoDestinoSql = await ConsultarExistenciaRutaEnSqlAsync(
+                conexion, rutaCompleta);
+
+            if (!archivoDestinoSql.ExisteArchivo)
             {
                 throw new FileNotFoundException(
-                    "No se encontró un archivo en su nueva ubicación.",
+                    "SQL Server no encontró un archivo en su nueva ubicación.",
                     rutaCompleta);
             }
         }
@@ -1910,17 +1988,21 @@ public async Task<IActionResult> CompletarMovimiento(
             if (movimiento.Select(m => m.NombreLogico).Distinct(StringComparer.OrdinalIgnoreCase).Count() != movimiento.Count)
                 return BadRequest("El registro contiene archivos lógicos duplicados. No se modificó la base.");
 
-            // No se inicia una recuperación si falta cualquiera de los originales.
-            foreach (var registro in movimiento)
-            {
-                if (!System.IO.File.Exists(registro.RutaOriginal))
-                    return BadRequest(
-                        $"No se encontró el archivo original: {registro.RutaOriginal}. " +
-                        "No muevas ni elimines archivos; la base no se modificó.");
-            }
-
             using var conexion = CrearConexionServidor(servidor);
             await conexion.OpenAsync();
+
+            // No se inicia una recuperación si SQL Server no encuentra
+            // cualquiera de los archivos originales.
+            foreach (var registro in movimiento)
+            {
+                var originalSql = await ConsultarExistenciaRutaEnSqlAsync(
+                    conexion, registro.RutaOriginal);
+
+                if (!originalSql.ExisteArchivo)
+                    return BadRequest(
+                        $"SQL Server no encontró el archivo original: {registro.RutaOriginal}. " +
+                        "No muevas ni elimines archivos; la base no se modificó.");
+            }
 
             string? estado;
             using (var consultarEstado = new SqlCommand(

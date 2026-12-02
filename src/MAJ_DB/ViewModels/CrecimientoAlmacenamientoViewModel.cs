@@ -19,6 +19,17 @@ namespace MAJ_DB.Models.ViewModels
 
         public decimal? Proyeccion30DiasMB { get; set; }
 
+        // Datos para Capacity Planning.
+        public decimal? CapacidadTotalMB { get; set; }
+
+        public decimal? EspacioDisponibleMB { get; set; }
+
+        public decimal? PorcentajeOcupacion { get; set; }
+
+        public decimal? DiasEstimadosAgotarCapacidad { get; set; }
+
+        public string EstadoCapacidad { get; set; } = "Sin datos suficientes";
+
         public string EstadoProyeccion { get; set; } = "Sin datos suficientes";
     }
 

@@ -24,5 +24,32 @@ namespace MAJ_DB.Models
 
         [Column(TypeName = "decimal(5,2)")]
         public decimal? HealthScore { get; set; }
+
+        // Métricas de rendimiento de SQL Server.
+
+        [Column(TypeName = "decimal(5,2)")]
+        public decimal? UsoCpuPorcentaje { get; set; }
+
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal? MemoriaSqlMB { get; set; }
+        [Column(TypeName = "decimal(18,2)")]
+public decimal? RAMTotalMB { get; set; }
+
+[Column(TypeName = "decimal(18,2)")]
+public decimal? RAMDisponibleMB { get; set; }
+
+[Column(TypeName = "decimal(18,2)")]
+public decimal? AlmacenamientoAsignadoMB { get; set; }
+
+[Column(TypeName = "decimal(18,2)")]
+public decimal? AlmacenamientoDisponibleMB { get; set; }
+
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal? LatenciaLecturaMs { get; set; }
+
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal? LatenciaEscrituraMs { get; set; }
+
     }
+    
 }

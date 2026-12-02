@@ -62,7 +62,7 @@
 
         .monitoring-table {
             width: 100%;
-            min-width: 650px;
+            min-width: 1250px;
             border-collapse: collapse;
         }
 
@@ -71,6 +71,7 @@
             padding: 15px;
             text-align: left;
             border-bottom: 1px solid #E1E7ED;
+            white-space: nowrap;
         }
 
         .monitoring-table th {
@@ -109,6 +110,35 @@
         }
 
         .back-link:hover {
+            background: #3D60E8;
+        }
+
+        .alert-success {
+            background: #E8F7EE;
+            color: #16864A;
+            padding: 15px;
+            border-radius: 9px;
+            margin: 15px 0;
+        }
+
+        .alert-error {
+            background: #FDECEC;
+            color: #D93636;
+            padding: 15px;
+            border-radius: 9px;
+            margin: 15px 0;
+        }
+
+        .monitoring-table-card button {
+            background: #5275FF;
+            color: white;
+            border: none;
+            padding: 11px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .monitoring-table-card button:hover {
             background: #3D60E8;
         }
     </style>
@@ -187,6 +217,72 @@
 
                 </section>
 
+                <!-- Mensajes de resultado -->
+                @if (TempData["Mensaje"] != null)
+                {
+                    <div class="alert-success">
+                        @TempData["Mensaje"]
+                    </div>
+                }
+
+                @if (TempData["Error"] != null)
+                {
+                    <div class="alert-error">
+                        @TempData["Error"]
+                    </div>
+                }
+
+                <!-- Registro manual de métricas -->
+                <section class="monitoring-table-card">
+
+                    <h2>Registrar métricas</h2>
+
+                    <p>
+                        Selecciona una instancia para consultar y guardar
+                        sus métricas de rendimiento.
+                    </p>
+
+                    @if (ViewBag.Instancias != null &&
+                         ((IEnumerable<MAJ_DB.Models.InstanciaServidor>)ViewBag.Instancias).Any())
+                    {
+                        @foreach (var instancia in
+                            (IEnumerable<MAJ_DB.Models.InstanciaServidor>)ViewBag.Instancias)
+                        {
+                            <div style="display:flex; justify-content:space-between;
+                                        align-items:center; gap:15px; padding:15px 0;
+                                        border-bottom:1px solid #E1E7ED;">
+
+                                <div>
+                                    <strong>@instancia.Alias</strong>
+                                    <div style="color:#526579;">
+                                        @instancia.Servidor
+                                    </div>
+                                </div>
+
+                                <form asp-controller="Monitoreo"
+                                      asp-action="RegistrarMetricas"
+                                      method="post">
+
+                                    @Html.AntiForgeryToken()
+
+                                    <input type="hidden"
+                                           name="id"
+                                           value="@instancia.IdInstancia" />
+
+                                    <button type="submit">
+                                        Registrar métricas
+                                    </button>
+                                </form>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <p>No hay instancias habilitadas para monitoreo.</p>
+                    }
+
+                </section>
+
                 <!-- Tabla de historial -->
                 <section class="monitoring-table-card">
 
@@ -206,6 +302,14 @@
                                         <th>Fecha y hora</th>
                                         <th>Estado</th>
                                         <th>Health Score</th>
+                                        <th>CPU (%)</th>
+                                        <th>Memoria SQL (MB)</th>
+                                        <th>RAM total (MB)</th>
+                                        <th>RAM disponible (MB)</th>
+                                        <th>Almacenamiento asignado (MB)</th>
+                                        <th>Almacenamiento disponible (MB)</th>
+                                        <th>Lectura (ms)</th>
+                                        <th>Escritura (ms)</th>
                                     </tr>
                                 </thead>
 
@@ -241,6 +345,38 @@
 
                                             <td>
                                                 @(registro.HealthScore?.ToString("N0") ?? "N/D")/100
+                                            </td>
+
+                                            <td>
+                                                @(registro.UsoCpuPorcentaje?.ToString("N2") ?? "N/D")
+                                            </td>
+
+                                            <td>
+                                                @(registro.MemoriaSqlMB?.ToString("N2") ?? "N/D")
+                                            </td>
+
+                                            <td>
+                                                @(registro.RAMTotalMB?.ToString("N2") ?? "N/D")
+                                            </td>
+
+                                            <td>
+                                                @(registro.RAMDisponibleMB?.ToString("N2") ?? "N/D")
+                                            </td>
+
+                                            <td>
+                                                @(registro.AlmacenamientoAsignadoMB?.ToString("N2") ?? "N/D")
+                                            </td>
+
+                                            <td>
+                                                @(registro.AlmacenamientoDisponibleMB?.ToString("N2") ?? "N/D")
+                                            </td>
+
+                                            <td>
+                                                @(registro.LatenciaLecturaMs?.ToString("N2") ?? "N/D")
+                                            </td>
+
+                                            <td>
+                                                @(registro.LatenciaEscrituraMs?.ToString("N2") ?? "N/D")
                                             </td>
                                         </tr>
                                     }

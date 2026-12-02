@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using MAJ_DB.Models;
 using MAJ_DB.Models.Data;
 using MAJ_DB.Models.ViewModels;
+using MAJ_DB.Services;
 
 namespace MAJ_DB.Controllers;
 
@@ -16,15 +17,19 @@ public class HomeController : Controller
 {
     private readonly MAJDBContext _context;
     private readonly IDataProtector _protector;
+    private readonly HealthScoreService _healthScoreService;
 
     public HomeController(
         MAJDBContext context,
-        IDataProtectionProvider dataProtectionProvider)
+        IDataProtectionProvider dataProtectionProvider,
+        HealthScoreService healthScoreService)
     {
         _context = context;
 
         _protector = dataProtectionProvider.CreateProtector(
             "MAJ_DB.CredencialesServidor.v1");
+
+        _healthScoreService = healthScoreService;
     }
 
     public async Task<IActionResult> Index()
@@ -300,7 +305,7 @@ public class HomeController : Controller
                 CalcularCapacityPlanning(datos);
 
                 // Calcular puntuación de salud.
-                datos.HealthScore = CalcularHealthScore(datos);
+                datos.HealthScore = _healthScoreService.Calcular(datos);
             }
             catch (Exception)
             {
@@ -314,8 +319,18 @@ public class HomeController : Controller
             {
                 IdInstancia = servidor.IdInstancia,
                 Estado = datos.EstadoMonitoreo,
-                FechaChequeo = datos.UltimoChequeo ?? DateTime.Now,
-                HealthScore = datos.HealthScore
+                FechaChequeo = DateTime.Now,
+                HealthScore = datos.HealthScore,
+
+                UsoCpuPorcentaje = datos.PorcentajeUsoCPU,
+                MemoriaSqlMB = datos.RAMUtilizadaSQLServerMB,
+                LatenciaLecturaMs = datos.LatenciaLecturaMs,
+                LatenciaEscrituraMs = datos.LatenciaEscrituraMs,
+
+                RAMTotalMB = datos.RAMTotalMB,
+                RAMDisponibleMB = datos.RAMDisponibleMB,
+                AlmacenamientoAsignadoMB = datos.AlmacenamientoAsignadoMB,
+                AlmacenamientoDisponibleMB = datos.AlmacenamientoDisponibleMB
             };
 
             _context.HistorialMonitoreo.Add(historial);
@@ -420,65 +435,6 @@ public class HomeController : Controller
             return "Amarillo";
 
         return "Verde";
-    }
-
-    // Calcular Health Score considerando CPU, RAM y almacenamiento.
-    private decimal CalcularHealthScore(
-        ServidorOverviewViewModel servidor)
-    {
-        if (servidor.EstadoMonitoreo != "Conectado")
-            return 0;
-
-        decimal puntuacion = 0;
-
-        // CPU: máximo 30 puntos.
-        if (servidor.PorcentajeUsoCPU.HasValue)
-        {
-            decimal cpu = servidor.PorcentajeUsoCPU.Value;
-
-            if (cpu <= 50)
-                puntuacion += 30;
-            else if (cpu <= 70)
-                puntuacion += 20;
-            else if (cpu <= 85)
-                puntuacion += 10;
-        }
-
-        // RAM: máximo 35 puntos.
-        if (servidor.RAMTotalMB.HasValue &&
-            servidor.RAMDisponibleMB.HasValue &&
-            servidor.RAMTotalMB.Value > 0)
-        {
-            decimal porcentajeRAM =
-                (servidor.RAMDisponibleMB.Value /
-                 servidor.RAMTotalMB.Value) * 100;
-
-            if (porcentajeRAM >= 20)
-                puntuacion += 35;
-            else if (porcentajeRAM >= 10)
-                puntuacion += 20;
-            else if (porcentajeRAM >= 5)
-                puntuacion += 10;
-        }
-
-        // Almacenamiento: máximo 35 puntos.
-        if (servidor.AlmacenamientoAsignadoMB.HasValue &&
-            servidor.AlmacenamientoDisponibleMB.HasValue &&
-            servidor.AlmacenamientoAsignadoMB.Value > 0)
-        {
-            decimal porcentajeAlmacenamiento =
-                (servidor.AlmacenamientoDisponibleMB.Value /
-                 servidor.AlmacenamientoAsignadoMB.Value) * 100;
-
-            if (porcentajeAlmacenamiento >= 20)
-                puntuacion += 35;
-            else if (porcentajeAlmacenamiento >= 10)
-                puntuacion += 20;
-            else if (porcentajeAlmacenamiento >= 5)
-                puntuacion += 10;
-        }
-
-        return puntuacion;
     }
 
     public IActionResult Privacy()
