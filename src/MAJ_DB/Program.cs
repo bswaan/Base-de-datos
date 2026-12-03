@@ -7,7 +7,8 @@ using MAJ_DB.Services;
 var builder = WebApplication.CreateBuilder(args);
 
 // Registrar servicios.
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews(options =>
+    options.Filters.Add<BitacoraFilter>());
 
 builder.Services.AddTransient<EmailService>();
 
@@ -32,6 +33,9 @@ builder.Services.AddAuthentication(
 
         options.Cookie.SameSite = SameSiteMode.Lax;
         options.Cookie.Name = "MAJ_DB.Auth";
+
+        // Unidad 6: validar estado y roles del usuario.
+        options.Events.OnValidatePrincipal = SesionUsuario.Validar;
     });
 
 // Registrar conexión con SQL Server.

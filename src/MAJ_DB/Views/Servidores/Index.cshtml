@@ -175,6 +175,7 @@
                 <a href="/Consultas/Index">Consultas</a>
                 <a href="/Respaldos">Respaldos</a>
                 <a href="/Monitoreo">Monitoreo</a>
+                @if (User.IsInRole("Administrador")) { <a href="/Usuarios">Usuarios</a> }
                 <a href="#">Configuración</a>
             </nav>
 

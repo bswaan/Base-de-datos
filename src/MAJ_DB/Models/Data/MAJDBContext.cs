@@ -11,6 +11,12 @@ namespace MAJ_DB.Models.Data
         {
         }
 
+        // Unidad 6: seguridad y auditoría
+        public DbSet<Rol> Roles { get; set; }
+        public DbSet<UsuarioRol> UsuarioRoles { get; set; }
+        public DbSet<PermisoInstancia> PermisosInstancia { get; set; }
+        public DbSet<Actividad> BitacoraActividad { get; set; }
+
         // Usuarios registrados en MAJ_DB
         public DbSet<Usuario> Usuarios { get; set; }
 
