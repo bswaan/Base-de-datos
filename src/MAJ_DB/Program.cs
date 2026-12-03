@@ -42,6 +42,7 @@ builder.Services.AddDbContext<MAJDBContext>(options =>
 builder.Services.AddScoped<OptimizacionService>();
 builder.Services.AddScoped<ConexionServidorService>();
 builder.Services.AddScoped<HealthScoreService>();
+builder.Services.AddScoped<RespaldoService>();
 // Construir la aplicación.
 var app = builder.Build();
 

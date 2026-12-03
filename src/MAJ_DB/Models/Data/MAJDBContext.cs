@@ -28,5 +28,8 @@ namespace MAJ_DB.Models.Data
 
         // Registro de movimientos de archivos
         public DbSet<MovimientoArchivoPendiente> MovimientosArchivosPendientes { get; set; }
+
+        // Operaciones de respaldo, restauración y limpieza (Unidad 5)
+        public DbSet<OperacionRespaldo> OperacionesRespaldo { get; set; }
     }
 }
