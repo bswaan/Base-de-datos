@@ -17,6 +17,9 @@ namespace MAJ_DB.Models.Data
         public DbSet<PermisoInstancia> PermisosInstancia { get; set; }
         public DbSet<Actividad> BitacoraActividad { get; set; }
 
+        public DbSet<ErrorSevero> ErroresSeveros { get; set; }
+        public DbSet<Notificacion> Notificaciones { get; set; }
+
         // Usuarios registrados en MAJ_DB
         public DbSet<Usuario> Usuarios { get; set; }
 

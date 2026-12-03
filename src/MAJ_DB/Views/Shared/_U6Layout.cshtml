@@ -30,14 +30,19 @@
                 <a href="/Consultas/Index">Consultas</a>
                 <a href="/Respaldos">Respaldos</a>
                 <a href="/Monitoreo">Monitoreo</a>
-                <a href="/Usuarios" class="active">Usuarios</a>
-                <a href="/Usuarios/Bitacora">Bitácora</a>
+                <a href="/Errores">Errores y alertas</a>
+                @if (User.IsInRole("Administrador"))
+                {
+                    <a href="/Usuarios">Usuarios</a>
+                    <a href="/Usuarios/Bitacora">Bitácora</a>
+                }
             </nav>
         </aside>
         <section class="main-content">
             <header class="topbar">
                 <h1>@ViewData["Title"]</h1>
                 <div class="user-info">
+                    @await Component.InvokeAsync("Notificaciones")
                     <span>@User.Identity?.Name</span>
                     <form asp-controller="Account" asp-action="Logout" method="post">
                         <button type="submit">Cerrar sesión</button>
