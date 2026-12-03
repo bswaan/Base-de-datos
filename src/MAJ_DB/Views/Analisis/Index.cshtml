@@ -1,0 +1,67 @@
+@using System.Globalization
+@model MAJ_DB.ViewModels.AnalisisViewModel
+@{
+    ViewData["Title"] = "Gráficas y trazas";
+    Layout = "_U6Layout";
+    decimal maximo = Model.Espacio.Count == 0 ? 1 : Math.Max(1, Model.Espacio.Max(e => Math.Max(e.DatosMB, e.LogMB)));
+    var puntos = string.Join(" ", Model.Cpu.Select((h, i) => string.Format(CultureInfo.InvariantCulture,
+        "{0:0.##},{1:0.##}", Model.Cpu.Count < 2 ? 0 : i * 600.0 / (Model.Cpu.Count - 1), 100 - (double)h.UsoCpuPorcentaje!.Value)));
+}
+
+<section class="u6-card">
+    <form method="get" asp-action="Index">
+        <select name="idInstancia">
+            @foreach (var i in Model.Instancias)
+            {
+                <option value="@i.IdInstancia" selected="@(Model.IdInstancia == i.IdInstancia)">@i.Alias</option>
+            }
+        </select>
+        <input name="busqueda" value="@Model.Busqueda" placeholder="Filtrar trazas por objeto o base" />
+        <button type="submit">Consultar</button>
+    </form>
+    <p>@Model.Error</p>
+</section>
+
+<section class="u6-card">
+    <h3>Uso histórico de CPU (%)</h3>
+    @if (Model.Cpu.Count < 2)
+    {
+        <p>Se necesitan al menos dos mediciones de CPU registradas desde Monitoreo.</p>
+    }
+    else
+    {
+        <svg viewBox="0 0 600 100" preserveAspectRatio="none" style="width:100%;height:180px;background:#E8F4FF">
+            <polyline points="@puntos" fill="none" stroke="#5275FF" stroke-width="2" />
+        </svg>
+        <p>De @Model.Cpu.First().FechaChequeo.ToString("dd/MM HH:mm") a @Model.Cpu.Last().FechaChequeo.ToString("dd/MM HH:mm") · Última: @Model.Cpu.Last().UsoCpuPorcentaje % · Máxima: @Model.Cpu.Max(h => h.UsoCpuPorcentaje) %</p>
+    }
+</section>
+
+<section class="u6-card">
+    <h3>Espacio asignado: datos (azul) y log (naranja)</h3>
+    @foreach (var e in Model.Espacio)
+    {
+        <p>@e.Nombre — datos @e.DatosMB.ToString("N1") MB, log @e.LogMB.ToString("N1") MB</p>
+        <div class="u6-bar" style="width:@((e.DatosMB * 100 / maximo).ToString("0.##", CultureInfo.InvariantCulture))%"></div>
+        <div class="u6-bar" style="background:#E58A00;width:@((e.LogMB * 100 / maximo).ToString("0.##", CultureInfo.InvariantCulture))%"></div>
+    }
+</section>
+
+<section class="u6-card">
+    <h3>Análisis de trazas: objetos con más eventos</h3>
+    <table class="u6-table">
+        <tr><th>Base</th><th>Objeto</th><th>Eventos</th></tr>
+        @foreach (var g in Model.Eventos.GroupBy(e => new { e.Base, e.Objeto }).OrderByDescending(g => g.Count()).Take(10))
+        {
+            <tr><td>@g.Key.Base</td><td>@g.Key.Objeto</td><td>@g.Count()</td></tr>
+        }
+    </table>
+    <h3>Eventos recientes</h3>
+    <table class="u6-table">
+        <tr><th>Fecha</th><th>Evento</th><th>Base</th><th>Objeto</th><th>Usuario SQL</th></tr>
+        @foreach (var e in Model.Eventos)
+        {
+            <tr><td>@e.Fecha.ToString("dd/MM/yyyy HH:mm:ss")</td><td>@e.Evento</td><td>@e.Base</td><td>@e.Objeto</td><td>@e.Usuario</td></tr>
+        }
+    </table>
+</section>

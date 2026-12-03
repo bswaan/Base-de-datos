@@ -8,7 +8,11 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Registrar servicios.
 builder.Services.AddControllersWithViews(options =>
-    options.Filters.Add<BitacoraFilter>());
+{
+    options.Filters.Add<BitacoraFilter>();
+    options.Filters.Add<PermisosFilter>();
+});
+builder.Services.AddHttpContextAccessor();
 
 builder.Services.AddTransient<EmailService>();
 

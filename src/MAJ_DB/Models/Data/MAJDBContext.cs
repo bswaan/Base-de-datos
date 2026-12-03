@@ -6,9 +6,38 @@ namespace MAJ_DB.Models.Data
 {
     public class MAJDBContext : DbContext
     {
-        public MAJDBContext(DbContextOptions<MAJDBContext> options)
+        private readonly Microsoft.AspNetCore.Http.IHttpContextAccessor? _http;
+
+        public MAJDBContext(DbContextOptions<MAJDBContext> options,
+            Microsoft.AspNetCore.Http.IHttpContextAccessor? http = null)
             : base(options)
         {
+            _http = http;
+        }
+
+        private bool VerTodo
+        {
+            get
+            {
+                var usuario = _http?.HttpContext?.User;
+                return usuario?.Identity?.IsAuthenticated != true || usuario.IsInRole("Administrador");
+            }
+        }
+
+        private int IdUsuarioActual =>
+            int.TryParse(_http?.HttpContext?.User.FindFirst(
+                System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out int id) ? id : 0;
+
+        // Permisos por instancia: quien no es administrador solo ve lo asignado.
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            modelBuilder.Entity<InstanciaServidor>().HasQueryFilter(i =>
+                VerTodo || PermisosInstancia.Any(p =>
+                    p.IdUsuario == IdUsuarioActual && p.IdInstancia == i.IdInstancia && p.PuedeVer &&
+                    (p.FechaExpiracion == null || p.FechaExpiracion > DateTime.UtcNow)));
+
+            modelBuilder.Entity<OperacionRespaldo>().HasQueryFilter(o =>
+                VerTodo || InstanciasServidor.Any(i => i.IdInstancia == o.IdInstancia));
         }
 
         // Unidad 6: seguridad y auditoría
