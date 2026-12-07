@@ -1,22 +1,47 @@
 
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MAJ_DB.Models.Data;
 using MAJ_DB.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Registrar servicios.
+// ==========================================
+// SERVICIOS MVC Y FILTROS
+// ==========================================
+
 builder.Services.AddControllersWithViews(options =>
 {
-    options.Filters.Add<BitacoraFilter>();
-    options.Filters.Add<PermisosFilter>();
+    // Los filtros se obtienen mediante inyección de dependencias.
+    options.Filters.Add(
+        new ServiceFilterAttribute(typeof(BitacoraFilter)));
+
+    options.Filters.Add(
+        new ServiceFilterAttribute(typeof(PermisosFilter)));
 });
+
 builder.Services.AddHttpContextAccessor();
+
+// Registrar filtros.
+builder.Services.AddScoped<BitacoraFilter>();
+builder.Services.AddScoped<PermisosFilter>();
+
+// ==========================================
+// SERVICIOS DE LA APLICACIÓN
+// ==========================================
 
 builder.Services.AddTransient<EmailService>();
 
-// Configurar autenticación mediante cookies.
+builder.Services.AddScoped<OptimizacionService>();
+builder.Services.AddScoped<ConexionServidorService>();
+builder.Services.AddScoped<HealthScoreService>();
+builder.Services.AddScoped<RespaldoService>();
+
+// ==========================================
+// AUTENTICACIÓN MEDIANTE COOKIES
+// ==========================================
+
 builder.Services.AddAuthentication(
     CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
@@ -24,37 +49,42 @@ builder.Services.AddAuthentication(
         options.LoginPath = "/Account/Login";
         options.AccessDeniedPath = "/Account/Login";
 
-        // Duración de la sesión.
         options.ExpireTimeSpan = TimeSpan.FromMinutes(30);
 
-        // Renovar la sesión mientras exista actividad.
         options.SlidingExpiration = true;
 
-        // Configuración de seguridad de la cookie.
         options.Cookie.HttpOnly = true;
+
         options.Cookie.SecurePolicy =
             CookieSecurePolicy.Always;
 
         options.Cookie.SameSite = SameSiteMode.Lax;
+
         options.Cookie.Name = "MAJ_DB.Auth";
 
-        // Unidad 6: validar estado y roles del usuario.
+        // Unidad 6: comprobar que el usuario siga activo
+        // y actualizar sus roles vigentes.
         options.Events.OnValidatePrincipal = SesionUsuario.Validar;
     });
 
-// Registrar conexión con SQL Server.
+// ==========================================
+// CONEXIÓN CON SQL SERVER
+// ==========================================
+
 builder.Services.AddDbContext<MAJDBContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("ConexionMAJ_DB")));
 
-builder.Services.AddScoped<OptimizacionService>();
-builder.Services.AddScoped<ConexionServidorService>();
-builder.Services.AddScoped<HealthScoreService>();
-builder.Services.AddScoped<RespaldoService>();
-// Construir la aplicación.
+// ==========================================
+// CONSTRUIR APLICACIÓN
+// ==========================================
+
 var app = builder.Build();
 
-// Configurar el pipeline HTTP.
+// ==========================================
+// CONFIGURACIÓN HTTP
+// ==========================================
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
@@ -62,10 +92,14 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
 app.UseStaticFiles();
+
 app.UseRouting();
 
+// Autenticación antes de autorización.
 app.UseAuthentication();
+
 app.UseAuthorization();
 
 app.MapStaticAssets();
@@ -74,5 +108,9 @@ app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
+
+// ==========================================
+// INICIAR APLICACIÓN
+// ==========================================
 
 app.Run();

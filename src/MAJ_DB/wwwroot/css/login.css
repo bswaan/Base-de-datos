@@ -338,3 +338,23 @@ body {
 .register-card .welcome h2 {
     color: #5275FF;
 }
+
+
+.alert {
+    padding: 12px 15px;
+    margin: 15px 0;
+    border-radius: 8px;
+    font-size: 14px;
+}
+
+.alert-success {
+    color: #166534;
+    background-color: #DCFCE7;
+    border: 1px solid #86EFAC;
+}
+
+.alert-danger {
+    color: #991B1B;
+    background-color: #FEE2E2;
+    border: 1px solid #FCA5A5;
+}

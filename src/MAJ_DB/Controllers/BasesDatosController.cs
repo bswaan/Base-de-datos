@@ -32,6 +32,16 @@ namespace MAJ_DB.Controllers
 
         public async Task<IActionResult> Index(int id)
         {
+            // Si se entra desde el menú sin seleccionar una instancia,
+            // mostrar la vista con el mensaje correspondiente.
+            if (id <= 0)
+            {
+                ViewBag.SinServidor = true;
+                return View(new List<object>());
+            }
+
+            ViewBag.SinServidor = false;
+
             var servidor = await _context.InstanciasServidor
                 .AsNoTracking()
                 .FirstOrDefaultAsync(s => s.IdInstancia == id);

@@ -1,0 +1,245 @@
+
+@{
+    ViewData["Title"] = "Configuración";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MAJ_DB | Configuración</title>
+
+    <link rel="stylesheet" href="~/css/dashboard.css" />
+    <link rel="stylesheet" href="~/css/servidores.css" />
+
+    <style>
+        .config-intro {
+            color: #64748b;
+            margin-bottom: 25px;
+        }
+
+        .config-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .config-card {
+            background: white;
+            border: 1px solid #C8D4DF;
+            border-radius: 14px;
+            padding: 23px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            min-height: 190px;
+        }
+
+        .config-card h3 {
+            color: #19345d;
+            margin: 0;
+        }
+
+        .config-card p {
+            color: #64748b;
+            flex-grow: 1;
+            margin: 0;
+        }
+
+        .config-card a {
+            display: inline-block;
+            width: fit-content;
+            background: #5275FF;
+            color: white;
+            padding: 10px 16px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .config-card a:hover {
+            background: #3E60E5;
+        }
+
+        .config-icon {
+            font-size: 28px;
+        }
+
+        .config-section {
+            margin-bottom: 28px;
+        }
+
+        .config-section h2 {
+            margin-bottom: 16px;
+            color: #19345d;
+        }
+    </style>
+</head>
+
+<body>
+    <main class="dashboard">
+
+        <aside class="sidebar">
+            <div class="sidebar-logo">
+                <img src="~/images/maj-db-logo.jpeg"
+                     alt="Logo MAJ_DB"
+                     class="logo-img" />
+                <h2>MAJ_DB</h2>
+            </div>
+
+            <nav class="sidebar-menu">
+                <a href="/Home/Index">Panel principal</a>
+                <a href="/Servidores/Index">Servidores</a>
+                <a href="/BasesDatos">Bases de datos</a>
+                <a href="/Consultas">Consultas</a>
+                <a href="/Respaldos">Respaldos</a>
+                <a href="/Monitoreo">Monitoreo</a>
+                <a href="/Errores">Errores y alertas</a>
+                <a href="/Analisis">Gráficas y trazas</a>
+
+                @if (User.IsInRole("Administrador"))
+                {
+                    <a href="/Usuarios">Usuarios</a>
+                    <a href="/Usuarios/Bitacora">Bitácora</a>
+                }
+
+                <a href="/Configuracion" class="active">
+                    Configuración
+                </a>
+            </nav>
+        </aside>
+
+        <section class="main-content">
+
+            <header class="topbar">
+                <h1>Configuración</h1>
+
+                <div class="user-info">
+                    @await Component.InvokeAsync("Notificaciones")
+                    <span>@User.Identity?.Name</span>
+
+                    <form asp-controller="Account"
+                          asp-action="Logout"
+                          method="post">
+                        @Html.AntiForgeryToken()
+                        <button type="submit">Cerrar sesión</button>
+                    </form>
+                </div>
+            </header>
+
+            <section class="servers-welcome">
+                <h2>Administración del sistema</h2>
+                <p class="config-intro">
+                    Accede a las opciones de configuración de MAJ_DB.
+                    Las opciones están organizadas de acuerdo con las
+                    unidades del proyecto integrador.
+                </p>
+            </section>
+
+            <section class="config-section">
+                <h2>Conexiones y servidores</h2>
+
+                <div class="config-grid">
+
+                    <article class="config-card">
+                        <div class="config-icon">🖥️</div>
+                        <h3>Servidores y conexiones</h3>
+                        <p>
+                            Consulta las instancias registradas o agrega
+                            un servidor configurando plataforma,
+                            autenticación, cifrado y certificado.
+                        </p>
+                        <a href="/Servidores/Index">
+                            Administrar servidores
+                        </a>
+                    </article>
+
+                    <article class="config-card">
+                        <div class="config-icon">🏷️</div>
+                        <h3>Etiquetas de servidores</h3>
+                        <p>
+                            Clasifica tus instancias mediante etiquetas
+                            como Producción, Desarrollo o Pruebas.
+                        </p>
+                        <a href="/Servidores/Index">
+                            Administrar etiquetas
+                        </a>
+                    </article>
+
+                </div>
+            </section>
+
+            <section class="config-section">
+                <h2>Almacenamiento y mantenimiento</h2>
+
+                <div class="config-grid">
+
+                    <article class="config-card">
+                        <div class="config-icon">🗄️</div>
+                        <h3>Bases de datos</h3>
+                        <p>
+                            Consulta las bases de datos de tus instancias
+                            y accede a las operaciones de almacenamiento.
+                        </p>
+                        <a href="/Servidores/Index">
+                            Consultar instancias
+                        </a>
+                    </article>
+
+                    <article class="config-card">
+                        <div class="config-icon">💾</div>
+                        <h3>Respaldos y recuperación</h3>
+                        <p>
+                            Accede a las operaciones de respaldo,
+                            restauración e historial.
+                        </p>
+                        <a href="/Respaldos">
+                            Administrar respaldos
+                        </a>
+                    </article>
+
+                </div>
+            </section>
+
+            @if (User.IsInRole("Administrador"))
+            {
+                <section class="config-section">
+                    <h2>Seguridad y acceso</h2>
+
+                    <div class="config-grid">
+
+                        <article class="config-card">
+                            <div class="config-icon">🛡️</div>
+                            <h3>Usuarios y permisos</h3>
+                            <p>
+                                Administra las cuentas, roles,
+                                expiraciones y permisos de acceso
+                                por instancia.
+                            </p>
+                            <a href="/Usuarios">
+                                Administrar usuarios
+                            </a>
+                        </article>
+
+                        <article class="config-card">
+                            <div class="config-icon">📋</div>
+                            <h3>Bitácora de actividad</h3>
+                            <p>
+                                Consulta el registro de actividades
+                                realizadas dentro del sistema.
+                            </p>
+                            <a href="/Usuarios/Bitacora">
+                                Consultar bitácora
+                            </a>
+                        </article>
+
+                    </div>
+                </section>
+            }
+
+        </section>
+    </main>
+</body>
+</html>

@@ -1,4 +1,4 @@
-@model IEnumerable<MAJ_DB.Models.ViewModels.ServidorListadoViewModel>
+﻿@model IEnumerable<MAJ_DB.Models.ViewModels.ServidorListadoViewModel>
 
 @{
     ViewData["Title"] = "Servidores";
@@ -152,6 +152,34 @@
         .monitoring-button:hover {
             opacity: 0.85;
         }
+        .user-details {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+}
+
+.user-name {
+    font-weight: 600;
+    color: #172554;
+}
+
+.user-role {
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.user-role.admin {
+    background: #e0e7ff;
+    color: #4338ca;
+}
+
+.user-role.usuario {
+    background: #dcfce7;
+    color: #15803d;
+}
     </style>
 </head>
 
@@ -168,18 +196,25 @@
                 <h2>MAJ_DB</h2>
             </div>
 
-            <nav class="sidebar-menu">
-                <a href="/Home/Index">Panel principal</a>
-                <a href="/Servidores/Index" class="active">Servidores</a>
-                <a href="#">Bases de datos</a>
-                <a href="/Consultas/Index">Consultas</a>
-                <a href="/Respaldos">Respaldos</a>
-                <a href="/Monitoreo">Monitoreo</a>
-                <a href="/Errores">Errores y alertas</a>
-                <a href="/Analisis">Gráficas y trazas</a>
-                @if (User.IsInRole("Administrador")) { <a href="/Usuarios">Usuarios</a> }
-                <a href="#">Configuración</a>
-            </nav>
+          
+<nav class="sidebar-menu">
+    <a href="/Home/Index">Panel principal</a>
+    <a href="/Servidores/Index" class="active">Servidores</a>
+    <a href="/BasesDatos/Index">Bases de datos</a>
+    <a href="/Consultas/Index">Consultas</a>
+    <a href="/Respaldos/Index">Respaldos</a>
+    <a href="/Monitoreo/Index">Monitoreo</a>
+    <a href="/Errores/Index">Errores y alertas</a>
+    <a href="/Analisis/Index">Gráficas y trazas</a>
+
+    @if (User.IsInRole("Administrador"))
+    {
+        <a href="/Usuarios/Index">Usuarios</a>
+    }
+
+    <a href="#">Configuración</a>
+</nav>
+
 
         </aside>
 
@@ -188,16 +223,28 @@
             <header class="topbar">
                 <h1>Servidores</h1>
 
-                <div class="user-info">
-                    @await Component.InvokeAsync("Notificaciones")
-                    <span>@User.Identity?.Name</span>
+            <div class="user-info">
+    @await Component.InvokeAsync("Notificaciones")
 
-                    <form asp-controller="Account"
-                          asp-action="Logout"
-                          method="post">
-                        <button type="submit">Cerrar sesión</button>
-                    </form>
-                </div>
+    <div class="user-details">
+        <span class="user-name">@User.Identity?.Name</span>
+
+        @if (User.IsInRole("Administrador"))
+        {
+            <span class="user-role admin">Administrador</span>
+        }
+        else
+        {
+            <span class="user-role usuario">Usuario</span>
+        }
+    </div>
+
+    <form asp-controller="Account"
+          asp-action="Logout"
+          method="post">
+        <button type="submit">Cerrar sesión</button>
+    </form>
+</div>
             </header>
 
             <section class="servers-welcome">

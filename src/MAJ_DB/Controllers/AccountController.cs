@@ -17,26 +17,42 @@ namespace MAJ_DB.Controllers
     {
         private readonly MAJDBContext _context;
         private readonly EmailService _emailService;
+        private readonly ILogger<AccountController> _logger;
 
         public AccountController(
             MAJDBContext context,
-            EmailService emailService)
+            EmailService emailService,
+            ILogger<AccountController> logger)
         {
             _context = context;
             _emailService = emailService;
+            _logger = logger;
         }
 
-        // INICIAR SESIÓN
-        public IActionResult Login()
-        {
-            return View();
-        }
+        // ==========================================
+        // MOSTRAR INICIO DE SESIÓN
+        // ==========================================
 
-        // REGISTRO
+        [HttpGet]
+       [HttpGet]
+[HttpGet]
+public IActionResult Login()
+{
+    return View();
+}
+        // ==========================================
+        // MOSTRAR REGISTRO
+        // ==========================================
+
+        [HttpGet]
         public IActionResult Register()
         {
             return View();
         }
+
+        // ==========================================
+        // REGISTRAR USUARIO
+        // ==========================================
 
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -45,8 +61,10 @@ namespace MAJ_DB.Controllers
             if (!ModelState.IsValid)
                 return View(model);
 
+            string correo = model.Correo.Trim().ToLowerInvariant();
+
             bool correoExiste = await _context.Usuarios
-                .AnyAsync(u => u.Correo == model.Correo);
+                .AnyAsync(u => u.Correo == correo);
 
             if (correoExiste)
             {
@@ -57,30 +75,89 @@ namespace MAJ_DB.Controllers
                 return View(model);
             }
 
-            var usuario = new Usuario
+            // Los nuevos registros reciben el rol Usuario.
+            // Nunca se asigna Administrador automáticamente.
+            var rolUsuario = await _context.Roles
+                .FirstOrDefaultAsync(r => r.Nombre == "Usuario");
+
+            if (rolUsuario == null)
             {
-                Nombre = model.Nombre,
-                Correo = model.Correo,
-                FechaRegistro = DateTime.Now,
-                Activo = true
-            };
+                _logger.LogError(
+                    "No existe el rol Usuario en la base de datos.");
 
-            var hasher = new PasswordHasher<Usuario>();
+                ModelState.AddModelError(
+                    "",
+                    "No se puede completar el registro porque la configuración de roles está incompleta.");
 
-            usuario.PasswordHash = hasher.HashPassword(
-                usuario,
-                model.Password);
+                return View(model);
+            }
 
-            _context.Usuarios.Add(usuario);
-            await _context.SaveChangesAsync();
+            await using var transaccion =
+                await _context.Database.BeginTransactionAsync();
 
-            ViewBag.Mensaje = "¡Tu cuenta se creó correctamente!";
-            ModelState.Clear();
+            try
+            {
+                var usuario = new Usuario
+                {
+                    Nombre = model.Nombre.Trim(),
+                    Correo = correo,
+                    FechaRegistro = DateTime.Now,
+                    Activo = true
+                };
 
-            return View(new RegisterViewModel());
+                var hasher = new PasswordHasher<Usuario>();
+
+                usuario.PasswordHash = hasher.HashPassword(
+                    usuario,
+                    model.Password);
+
+                _context.Usuarios.Add(usuario);
+
+                await _context.SaveChangesAsync();
+
+                // Asignar el rol estándar al nuevo usuario.
+                _context.UsuarioRoles.Add(new UsuarioRol
+                {
+                    IdUsuario = usuario.IdUsuario,
+                    IdRol = rolUsuario.IdRol,
+                    FechaExpiracion = null
+                });
+
+                await _context.SaveChangesAsync();
+
+              await transaccion.CommitAsync();
+
+TempData["Mensaje"] =
+    "¡Tu cuenta se creó correctamente! Ya puedes iniciar sesión.";
+
+return RedirectToAction(nameof(Login));
+            }
+            catch (DbUpdateException ex)
+            {
+                await transaccion.RollbackAsync();
+
+                _logger.LogError(
+                    ex,
+                    "Error al registrar el usuario {Correo}.",
+                    correo);
+
+                ModelState.AddModelError(
+                    "",
+                    "No fue posible registrar la cuenta. Verifica los datos e inténtalo nuevamente.");
+
+                return View(model);
+            }
+            catch
+            {
+                await transaccion.RollbackAsync();
+                throw;
+            }
         }
 
-        // LOGIN
+        // ==========================================
+        // INICIAR SESIÓN
+        // ==========================================
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Login(LoginViewModel model)
@@ -88,8 +165,10 @@ namespace MAJ_DB.Controllers
             if (!ModelState.IsValid)
                 return View(model);
 
+            string correo = model.Correo.Trim().ToLowerInvariant();
+
             var usuario = await _context.Usuarios
-                .FirstOrDefaultAsync(u => u.Correo == model.Correo);
+                .FirstOrDefaultAsync(u => u.Correo == correo);
 
             if (usuario == null || !usuario.Activo)
             {
@@ -116,15 +195,30 @@ namespace MAJ_DB.Controllers
                 return View(model);
             }
 
+            // Actualizar el hash si el algoritmo o sus parámetros
+            // necesitan una actualización.
+            if (resultado == PasswordVerificationResult.SuccessRehashNeeded)
+            {
+                usuario.PasswordHash = hasher.HashPassword(
+                    usuario,
+                    model.Password);
+
+                await _context.SaveChangesAsync();
+            }
+
             var claims = new List<Claim>
             {
                 new Claim(
                     ClaimTypes.NameIdentifier,
                     usuario.IdUsuario.ToString()),
 
-                new Claim(ClaimTypes.Name, usuario.Nombre),
+                new Claim(
+                    ClaimTypes.Name,
+                    usuario.Nombre),
 
-                new Claim(ClaimTypes.Email, usuario.Correo)
+                new Claim(
+                    ClaimTypes.Email,
+                    usuario.Correo)
             };
 
             var identidad = new ClaimsIdentity(
@@ -144,7 +238,10 @@ namespace MAJ_DB.Controllers
             return RedirectToAction("Index", "Home");
         }
 
+        // ==========================================
         // CERRAR SESIÓN
+        // ==========================================
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Logout()
@@ -152,35 +249,48 @@ namespace MAJ_DB.Controllers
             await HttpContext.SignOutAsync(
                 CookieAuthenticationDefaults.AuthenticationScheme);
 
-            return RedirectToAction("Login", "Account");
+            return RedirectToAction(nameof(Login));
         }
 
-        // MOSTRAR FORMULARIO DE RECUPERACIÓN
+        // ==========================================
+        // MOSTRAR RECUPERACIÓN DE CONTRASEÑA
+        // ==========================================
+
         [HttpGet]
         public IActionResult ForgotPassword()
         {
             return View();
         }
 
+        // ==========================================
         // SOLICITAR RECUPERACIÓN
+        // ==========================================
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> ForgotPassword(string correo)
         {
             if (string.IsNullOrWhiteSpace(correo))
             {
-                ViewBag.Error = "Ingresa tu correo electrónico.";
+                ViewBag.Error =
+                    "Ingresa tu correo electrónico.";
+
                 return View();
             }
+
+            correo = correo.Trim().ToLowerInvariant();
+
+            var mensajeGenerico =
+                "Si el correo está registrado, recibirás un enlace de recuperación.";
 
             var usuario = await _context.Usuarios
                 .FirstOrDefaultAsync(u =>
                     u.Correo == correo && u.Activo);
 
+            // No revelar si el correo existe.
             if (usuario == null)
             {
-                ViewBag.Mensaje =
-                    "Si el correo está registrado, recibirás un enlace de recuperación.";
+                ViewBag.Mensaje = mensajeGenerico;
                 return View();
             }
 
@@ -189,19 +299,22 @@ namespace MAJ_DB.Controllers
                 RandomNumberGenerator.GetBytes(32));
 
             // Guardar únicamente el hash del token.
-            string tokenHash = Convert.ToHexString(
-                SHA256.HashData(Encoding.UTF8.GetBytes(token)));
+            string tokenHash = ObtenerHashToken(token);
 
             usuario.TokenRecuperacion = tokenHash;
-            usuario.TokenExpiracion = DateTime.UtcNow.AddMinutes(30);
+            usuario.TokenExpiracion =
+                DateTime.UtcNow.AddMinutes(30);
 
             await _context.SaveChangesAsync();
 
-            // Crear enlace de recuperación.
             string enlace = Url.Action(
                 nameof(ResetPassword),
                 "Account",
-                new { token = token, correo = usuario.Correo },
+                new
+                {
+                    token,
+                    correo = usuario.Correo
+                },
                 Request.Scheme)!;
 
             string mensaje = $@"
@@ -219,40 +332,50 @@ namespace MAJ_DB.Controllers
                     "Recuperación de contraseña - MAJ_DB",
                     mensaje);
 
-                ViewBag.Mensaje =
-                    "Si el correo está registrado, recibirás un enlace de recuperación.";
+                ViewBag.Mensaje = mensajeGenerico;
             }
-            catch
+            catch (Exception ex)
             {
+                _logger.LogError(
+                    ex,
+                    "No se pudo enviar el correo de recuperación.");
+
                 usuario.TokenRecuperacion = null;
                 usuario.TokenExpiracion = null;
 
                 await _context.SaveChangesAsync();
 
-                ViewBag.Error =
-                    "No fue posible enviar el correo. Verifica la configuración e inténtalo nuevamente.";
+                // Mantener el mismo mensaje para no revelar
+                // si el correo está registrado.
+                ViewBag.Mensaje = mensajeGenerico;
             }
 
             return View();
         }
 
-        // MOSTRAR FORMULARIO PARA CAMBIAR CONTRASEÑA
+        // ==========================================
+        // MOSTRAR FORMULARIO DE NUEVA CONTRASEÑA
+        // ==========================================
+
         [HttpGet]
         public async Task<IActionResult> ResetPassword(
             string token,
             string correo)
         {
-            if (string.IsNullOrWhiteSpace(token) ||
+            if (!TokenTieneFormatoValido(token) ||
                 string.IsNullOrWhiteSpace(correo))
             {
                 return RedirectToAction(nameof(ForgotPassword));
             }
+
+            correo = correo.Trim().ToLowerInvariant();
 
             string tokenHash = ObtenerHashToken(token);
 
             var usuario = await _context.Usuarios
                 .FirstOrDefaultAsync(u =>
                     u.Correo == correo &&
+                    u.Activo &&
                     u.TokenExpiracion > DateTime.UtcNow);
 
             if (usuario == null ||
@@ -270,7 +393,10 @@ namespace MAJ_DB.Controllers
             return View();
         }
 
+        // ==========================================
         // GUARDAR NUEVA CONTRASEÑA
+        // ==========================================
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> ResetPassword(
@@ -281,6 +407,15 @@ namespace MAJ_DB.Controllers
         {
             ViewBag.Token = token;
             ViewBag.Correo = correo;
+
+            if (!TokenTieneFormatoValido(token) ||
+                string.IsNullOrWhiteSpace(correo))
+            {
+                ViewBag.Error =
+                    "El enlace es inválido o ha expirado.";
+
+                return View();
+            }
 
             if (string.IsNullOrWhiteSpace(nuevaPassword) ||
                 nuevaPassword.Length < 8)
@@ -298,6 +433,8 @@ namespace MAJ_DB.Controllers
 
                 return View();
             }
+
+            correo = correo.Trim().ToLowerInvariant();
 
             string tokenHash = ObtenerHashToken(token);
 
@@ -335,21 +472,44 @@ namespace MAJ_DB.Controllers
             return RedirectToAction(nameof(Login));
         }
 
+        // ==========================================
         // GENERAR HASH DEL TOKEN
-        private string ObtenerHashToken(string token)
+        // ==========================================
+
+        private static string ObtenerHashToken(string token)
         {
             return Convert.ToHexString(
-                SHA256.HashData(Encoding.UTF8.GetBytes(token)));
+                SHA256.HashData(
+                    Encoding.UTF8.GetBytes(token)));
         }
 
+        // ==========================================
+        // VALIDAR FORMATO DEL TOKEN
+        // ==========================================
+
+        private static bool TokenTieneFormatoValido(string? token)
+        {
+            return !string.IsNullOrWhiteSpace(token) &&
+                   token.Length == 64 &&
+                   token.All(Uri.IsHexDigit);
+        }
+
+        // ==========================================
         // COMPROBAR QUE EL TOKEN COINCIDA
-        private bool TokenValido(string? tokenGuardado, string tokenRecibido)
+        // ==========================================
+
+        private static bool TokenValido(
+            string? tokenGuardado,
+            string tokenRecibido)
         {
             if (string.IsNullOrEmpty(tokenGuardado))
                 return false;
 
-            byte[] guardado = Encoding.UTF8.GetBytes(tokenGuardado);
-            byte[] recibido = Encoding.UTF8.GetBytes(tokenRecibido);
+            byte[] guardado =
+                Encoding.UTF8.GetBytes(tokenGuardado);
+
+            byte[] recibido =
+                Encoding.UTF8.GetBytes(tokenRecibido);
 
             return guardado.Length == recibido.Length &&
                    CryptographicOperations.FixedTimeEquals(

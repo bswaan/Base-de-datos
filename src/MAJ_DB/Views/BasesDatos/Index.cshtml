@@ -1,4 +1,4 @@
-
+﻿
 @model IEnumerable<dynamic>
 
 @{
@@ -31,13 +31,18 @@
             <nav class="sidebar-menu">
                 <a href="/Home/Index">Panel principal</a>
                 <a href="/Servidores/Index">Servidores</a>
-                <a href="#" class="active">Bases de datos</a>
-                <a href="/Consultas" class="active">Consultas</a>
+                <a href="/BasesDatos/Index" class="active">Bases de datos</a>
+                <a href="/Consultas">Consultas</a>
                 <a href="/Respaldos">Respaldos</a>
-                <a href="/Monitoreo/Index" class="active">Monitoreo</a>
+                <a href="/Monitoreo/Index">Monitoreo</a>
                 <a href="/Errores">Errores y alertas</a>
                 <a href="/Analisis">Gráficas y trazas</a>
-                @if (User.IsInRole("Administrador")) { <a href="/Usuarios">Usuarios</a> }
+
+                @if (User.IsInRole("Administrador"))
+                {
+                    <a href="/Usuarios">Usuarios</a>
+                }
+
                 <a href="#">Configuración</a>
             </nav>
         </aside>
@@ -59,83 +64,110 @@
                 </div>
             </header>
 
-            <section class="servers-welcome">
-                <div>
-                    <h2>@ViewBag.AliasServidor</h2>
-                    <p>Bases de datos encontradas en esta instancia de SQL Server.</p>
-                </div>
-
-                <div style="display:flex; gap:12px; flex-wrap:wrap;">
-
-    <a href="/BasesDatos/Crecimiento?id=@ViewBag.IdInstancia"
-       class="btn-primary">
-        <i class="fas fa-chart-line"></i>
-        Crecimiento de almacenamiento
-    </a>
-    <a href="/BasesDatos/Copiar?id=@ViewBag.IdInstancia"
-   class="btn-primary">
-    Copiar base de datos
-</a>
-<a href="/BasesDatos/Snapshot?id=@ViewBag.IdInstancia"
-   class="btn-primary">
-    Administrar snapshots
-</a>
-<a href="/BasesDatos/MoverArchivos?id=@ViewBag.IdInstancia"
-   class="btn-primary">
-    Mover archivos
-</a>
-    <a href="/Servidores/Index" class="btn-primary">
-        Volver a servidores
-    </a>
-
-</div>
-            </section>
-
-            <section class="servers-section">
-                <h2>Bases de datos registradas en el servidor</h2>
-
-                @if (Model == null || !Model.Any())
-                {
+            @if (ViewBag.SinServidor == true)
+            {
+                <section class="servers-section">
                     <div class="empty-state">
-                        <h3>No se encontraron bases de datos</h3>
-                        <p>La instancia no devolvió registros.</p>
-                    </div>
-                }
-                else
-                {
-                    <div class="table-container">
-                        <table>
-                           <thead>
-    <tr>
-        <th>Nombre</th>
-        <th>Estado</th>
-        <th>Modelo de recuperación</th>
-        <th>Tamaño asignado(MB)</th>
-        <th>Espacio utilizado (MB)</th>
-<th>Espacio libre (MB)</th>
-    </tr>
-</thead>
+                        <h3>Debes seleccionar un servidor</h3>
 
-                            <tbody>
-                                @foreach (var baseDatos in Model)
-                                {
-                                    <tr>
-                                        <td>@baseDatos.Nombre</td>
-                                        <td>@baseDatos.Estado</td>
-                                        <td>@baseDatos.ModeloRecuperacion</td>
-                                        <td>@baseDatos.TamanoMB</td>
-                                        <td>@baseDatos.EspacioUtilizadoMB</td>
-<td>@baseDatos.EspacioLibreMB</td>
-                                    </tr>
-                                }
-                            </tbody>
-                        </table>
+                        <p>
+                            Para consultar las bases de datos, primero debes
+                            seleccionar una instancia de SQL Server.
+                        </p>
+
+                        <a href="/Servidores/Index" class="btn-primary">
+                            Seleccionar servidor
+                        </a>
                     </div>
-                }
-            </section>
+                </section>
+            }
+            else
+            {
+                <section class="servers-welcome">
+                    <div>
+                        <h2>@ViewBag.AliasServidor</h2>
+                        <p>
+                            Bases de datos encontradas en esta instancia de SQL Server.
+                        </p>
+                    </div>
+
+                    <div style="display:flex; gap:12px; flex-wrap:wrap;">
+
+                        <a href="/BasesDatos/Crecimiento?id=@ViewBag.IdInstancia"
+                           class="btn-primary">
+                            <i class="fas fa-chart-line"></i>
+                            Crecimiento de almacenamiento
+                        </a>
+
+                        <a href="/BasesDatos/Copiar?id=@ViewBag.IdInstancia"
+                           class="btn-primary">
+                            Copiar base de datos
+                        </a>
+
+                        <a href="/BasesDatos/Snapshot?id=@ViewBag.IdInstancia"
+                           class="btn-primary">
+                            Administrar snapshots
+                        </a>
+
+                        <a href="/BasesDatos/MoverArchivos?id=@ViewBag.IdInstancia"
+                           class="btn-primary">
+                            Mover archivos
+                        </a>
+
+                        <a href="/Servidores/Index" class="btn-primary">
+                            Volver a servidores
+                        </a>
+
+                    </div>
+                </section>
+
+                <section class="servers-section">
+                    <h2>Bases de datos registradas en el servidor</h2>
+
+                    @if (Model == null || !Model.Any())
+                    {
+                        <div class="empty-state">
+                            <h3>No se encontraron bases de datos</h3>
+                            <p>La instancia no devolvió registros.</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="table-container">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Nombre</th>
+                                        <th>Estado</th>
+                                        <th>Modelo de recuperación</th>
+                                        <th>Tamaño asignado (MB)</th>
+                                        <th>Espacio utilizado (MB)</th>
+                                        <th>Espacio libre (MB)</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody>
+                                    @foreach (var baseDatos in Model)
+                                    {
+                                        <tr>
+                                            <td>@baseDatos.Nombre</td>
+                                            <td>@baseDatos.Estado</td>
+                                            <td>@baseDatos.ModeloRecuperacion</td>
+                                            <td>@baseDatos.TamanoMB</td>
+                                            <td>@baseDatos.EspacioUtilizadoMB</td>
+                                            <td>@baseDatos.EspacioLibreMB</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </section>
+            }
 
         </section>
     </main>
-<script src="~/js/paginas-recientes.js"></script>
+
+    <script src="~/js/paginas-recientes.js"></script>
 </body>
 </html>
