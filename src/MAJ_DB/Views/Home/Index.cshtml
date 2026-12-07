@@ -304,6 +304,9 @@
                 <a href="/Consultas/Index">Consultas</a>
                 <a href="/Respaldos">Respaldos</a>
                 <a href="/Monitoreo/Index" class="active">Monitoreo</a>
+                <a href="/Errores">Errores y alertas</a>
+                <a href="/Analisis">Gráficas y trazas</a>
+                @if (User.IsInRole("Administrador")) { <a href="/Usuarios">Usuarios</a> }
      <a href="#">Configuración</a>
             </nav>
 
@@ -315,6 +318,7 @@
                 <h1>Panel principal</h1>
 
                 <div class="user-info">
+                    @await Component.InvokeAsync("Notificaciones")
                     <span>@User.Identity?.Name</span>
 
                     <form asp-controller="Account"

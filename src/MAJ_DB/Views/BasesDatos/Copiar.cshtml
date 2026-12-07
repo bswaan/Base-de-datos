@@ -104,6 +104,9 @@
             <a href="#">Consultas</a>
             <a href="/Respaldos">Respaldos</a>
             <a href="/Monitoreo/Index">Monitoreo</a>
+            <a href="/Errores">Errores y alertas</a>
+            <a href="/Analisis">Gráficas y trazas</a>
+            @if (User.IsInRole("Administrador")) { <a href="/Usuarios">Usuarios</a> }
             <a href="#">Configuración</a>
         </nav>
     </aside>
@@ -114,6 +117,7 @@
             <h1>Copiar base de datos</h1>
 
             <div class="user-info">
+                @await Component.InvokeAsync("Notificaciones")
                 <span>@User.Identity?.Name</span>
 
                 <form asp-controller="Account"
