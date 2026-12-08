@@ -10,8 +10,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MAJ_DB | Consultas optimizadas</title>
-    <link rel="stylesheet" href="~/css/dashboard.css" />
+    <title>MAJDB | Consultas optimizadas</title>
+<link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
+<link rel="icon" type="image/png" href="~/images/logo.png" asp-append-version="true" />
     <style>
         .toolbar-u4 {
             display: flex;
@@ -103,6 +104,28 @@
             font-size: 13px;
             white-space: pre-wrap;
         }
+        .user-name {
+    font-weight: 600;
+    color: #172554;
+}
+
+.user-role {
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.user-role.admin {
+    background: #e0e7ff;
+    color: #4338ca;
+}
+
+.user-role.usuario {
+    background: #dcfce7;
+    color: #15803d;
+}
+  
     </style>
 </head>
 <body>
@@ -110,21 +133,29 @@
     <main class="dashboard">
 
         <aside class="sidebar">
-            <div class="sidebar-logo">
-                <h2>MAJ_DB</h2>
-            </div>
+         <div class="sidebar-logo">
+    <img src="~/images/logo.png"
+         alt="Logo MAJ_DB"
+         class="logo-img" />
+    <h2>MAJDB</h2>
+</div>
 
             <nav class="sidebar-menu">
-                <a href="/Home/Index">Panel principal</a>
-                <a href="/Servidores">Servidores</a>
-                <a href="/BasesDatos">Bases de datos</a>
-                <a href="/Consultas" class="active">Consultas</a>
-                <a href="/Respaldos">Respaldos</a>
-                <a href="/Monitoreo">Monitoreo</a>
-                <a href="/Errores">Errores y alertas</a>
-                <a href="/Analisis">Gráficas y trazas</a>
-                @if (User.IsInRole("Administrador")) { <a href="/Usuarios">Usuarios</a> }
-                <a href="#">Configuración</a>
+                <a asp-controller="Home" asp-action="Index">Panel principal</a>
+                <a asp-controller="Servidores" asp-action="Index">Servidores</a>
+                <a asp-controller="BasesDatos" asp-action="Index">Bases de datos</a>
+                <a asp-controller="Consultas" asp-action="Index" class="active">Consultas</a>
+                <a asp-controller="Respaldos" asp-action="Index">Respaldos</a>
+                <a asp-controller="Monitoreo" asp-action="Index">Monitoreo</a>
+                <a asp-controller="Errores" asp-action="Index">Errores y alertas</a>
+                <a asp-controller="Analisis" asp-action="Index">Gráficas y trazas</a>
+                <a href="/Usuarios/Bitacora"
+   class="@(ViewContext.RouteData.Values["controller"]?.ToString() == "Usuarios" &&
+             ViewContext.RouteData.Values["action"]?.ToString() == "Bitacora" ? "active" : "")">
+    Bitácora
+</a>
+                @if (User.IsInRole("Administrador")) { <a asp-controller="Usuarios" asp-action="Index">Usuarios</a> }
+                <a asp-controller="Configuracion" asp-action="Index">Configuración</a>
             </nav>
         </aside>
 
@@ -132,15 +163,28 @@
 
             <header class="topbar">
                 <h1>Consultas optimizadas</h1>
+                         <div class="user-info">
+    @await Component.InvokeAsync("Notificaciones")
 
-                <div class="user-info">
-                    @await Component.InvokeAsync("Notificaciones")
-                    <span>@User.Identity?.Name</span>
+    <div class="user-details">
+        <span class="user-name">@User.Identity?.Name</span>
 
-                    <form asp-controller="Account" asp-action="Logout" method="post">
-                        <button type="submit">Cerrar sesión</button>
-                    </form>
-                </div>
+        @if (User.IsInRole("Administrador"))
+        {
+            <span class="user-role admin">Administrador</span>
+        }
+        else
+        {
+            <span class="user-role usuario">Usuario</span>
+        }
+    </div>
+
+    <form asp-controller="Account"
+          asp-action="Logout"
+          method="post">
+        <button type="submit">Cerrar sesión</button>
+    </form>
+</div>
             </header>
 
             <section class="welcome">
@@ -180,8 +224,11 @@
                     <button type="submit" class="btn-u4 btn-secondary-u4">Buscar</button>
                     @if (!string.IsNullOrWhiteSpace(Model.Busqueda) || !string.IsNullOrWhiteSpace(Model.BaseSeleccionada))
                     {
-                        <a href="/Consultas" class="btn-u4 btn-secondary-u4">Limpiar</a>
-                    }
+<a asp-controller="Consultas"
+   asp-action="Index"
+   class="btn-u4 btn-secondary-u4">
+    Limpiar
+</a>                    }
                 </form>
             </div>
 

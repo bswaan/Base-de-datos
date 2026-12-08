@@ -18,5 +18,6 @@ namespace MAJ_DB.Models.ViewModels
         public DateTime? UltimoChequeo { get; set; }
 
         public string EstadoMonitoreo { get; set; } = "Sin comprobar";
+        public bool PuedeAdministrar { get; set; }
     }
 }

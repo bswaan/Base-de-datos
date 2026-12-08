@@ -9,10 +9,10 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>MAJ_DB | Configuración</title>
+    <title>MAJDB | Configuración</title>
 
-    <link rel="stylesheet" href="~/css/dashboard.css" />
-    <link rel="stylesheet" href="~/css/servidores.css" />
+<link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
+<link rel="icon" type="image/png" href="~/images/logo.png" asp-append-version="true" />    <link rel="stylesheet" href="~/css/servidores.css" />
 
     <style>
         .config-intro {
@@ -75,6 +75,28 @@
             margin-bottom: 16px;
             color: #19345d;
         }
+        .user-name {
+    font-weight: 600;
+    color: #172554;
+}
+
+.user-role {
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.user-role.admin {
+    background: #e0e7ff;
+    color: #4338ca;
+}
+
+.user-role.usuario {
+    background: #dcfce7;
+    color: #15803d;
+}
+  
     </style>
 </head>
 
@@ -83,31 +105,28 @@
 
         <aside class="sidebar">
             <div class="sidebar-logo">
-                <img src="~/images/maj-db-logo.jpeg"
+                <img src="~/images/logo.png"
                      alt="Logo MAJ_DB"
                      class="logo-img" />
-                <h2>MAJ_DB</h2>
+                <h2>MAJDB</h2>
             </div>
 
-            <nav class="sidebar-menu">
+              <nav class="sidebar-menu">
                 <a href="/Home/Index">Panel principal</a>
                 <a href="/Servidores/Index">Servidores</a>
-                <a href="/BasesDatos">Bases de datos</a>
-                <a href="/Consultas">Consultas</a>
-                <a href="/Respaldos">Respaldos</a>
-                <a href="/Monitoreo">Monitoreo</a>
-                <a href="/Errores">Errores y alertas</a>
-                <a href="/Analisis">Gráficas y trazas</a>
-
-                @if (User.IsInRole("Administrador"))
-                {
-                    <a href="/Usuarios">Usuarios</a>
-                    <a href="/Usuarios/Bitacora">Bitácora</a>
-                }
-
-                <a href="/Configuracion" class="active">
-                    Configuración
-                </a>
+                <a href="/BasesDatos/Index">Bases de datos</a>
+                <a href="/Consultas/Index">Consultas</a>
+                <a href="/Respaldos/Index">Respaldos</a>
+                <a href="/Monitoreo/Index">Monitoreo</a>
+                <a href="/Errores/Index">Errores y alertas</a>
+                <a href="/Analisis/Index">Gráficas y trazas</a>
+                <a href="/Usuarios/Bitacora"
+   class="@(ViewContext.RouteData.Values["controller"]?.ToString() == "Usuarios" &&
+             ViewContext.RouteData.Values["action"]?.ToString() == "Bitacora" ? "active" : "")">
+    Bitácora
+</a>
+                @if (User.IsInRole("Administrador")) { <a href="/Usuarios/Index">Usuarios</a> }
+     <a href="/Configuracion/Index"class="active">Configuración</a>
             </nav>
         </aside>
 
@@ -116,23 +135,34 @@
             <header class="topbar">
                 <h1>Configuración</h1>
 
-                <div class="user-info">
-                    @await Component.InvokeAsync("Notificaciones")
-                    <span>@User.Identity?.Name</span>
+                          <div class="user-info">
+    @await Component.InvokeAsync("Notificaciones")
 
-                    <form asp-controller="Account"
-                          asp-action="Logout"
-                          method="post">
-                        @Html.AntiForgeryToken()
-                        <button type="submit">Cerrar sesión</button>
-                    </form>
-                </div>
+    <div class="user-details">
+        <span class="user-name">@User.Identity?.Name</span>
+
+        @if (User.IsInRole("Administrador"))
+        {
+            <span class="user-role admin">Administrador</span>
+        }
+        else
+        {
+            <span class="user-role usuario">Usuario</span>
+        }
+    </div>
+
+    <form asp-controller="Account"
+          asp-action="Logout"
+          method="post">
+        <button type="submit">Cerrar sesión</button>
+    </form>
+</div>
             </header>
 
             <section class="servers-welcome">
                 <h2>Administración del sistema</h2>
                 <p class="config-intro">
-                    Accede a las opciones de configuración de MAJ_DB.
+                    Accede a las opciones de configuración de MAJDB.
                     Las opciones están organizadas de acuerdo con las
                     unidades del proyecto integrador.
                 </p>

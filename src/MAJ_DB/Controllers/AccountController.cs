@@ -10,7 +10,8 @@ using Microsoft.EntityFrameworkCore;
 using MAJ_DB.Models;
 using MAJ_DB.Models.Data;
 using MAJ_DB.Services;
-
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.AspNetCore.Authorization;
 namespace MAJ_DB.Controllers
 {
     public class AccountController : Controller
@@ -18,16 +19,18 @@ namespace MAJ_DB.Controllers
         private readonly MAJDBContext _context;
         private readonly EmailService _emailService;
         private readonly ILogger<AccountController> _logger;
-
-        public AccountController(
-            MAJDBContext context,
-            EmailService emailService,
-            ILogger<AccountController> logger)
-        {
-            _context = context;
-            _emailService = emailService;
-            _logger = logger;
-        }
+        private readonly IMemoryCache _memoryCache;
+public AccountController(
+    MAJDBContext context,
+    EmailService emailService,
+    ILogger<AccountController> logger,
+    IMemoryCache memoryCache)
+{
+    _context = context;
+    _emailService = emailService;
+    _logger = logger;
+    _memoryCache = memoryCache;
+}
 
         // ==========================================
         // MOSTRAR INICIO DE SESIÓN
@@ -249,8 +252,7 @@ return RedirectToAction(nameof(Login));
             await HttpContext.SignOutAsync(
                 CookieAuthenticationDefaults.AuthenticationScheme);
 
-            return RedirectToAction(nameof(Login));
-        }
+return RedirectToAction("Inicio", "Home");        }
 
         // ==========================================
         // MOSTRAR RECUPERACIÓN DE CONTRASEÑA
@@ -266,92 +268,130 @@ return RedirectToAction(nameof(Login));
         // SOLICITAR RECUPERACIÓN
         // ==========================================
 
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> ForgotPassword(string correo)
+     
+[HttpPost]
+[ValidateAntiForgeryToken]
+public async Task<IActionResult> ForgotPassword(string correo)
+{
+    if (string.IsNullOrWhiteSpace(correo))
+    {
+        ViewBag.Error = "Ingresa tu correo electrónico.";
+        return View();
+    }
+
+    correo = correo.Trim().ToLowerInvariant();
+
+    // Crear una clave sin guardar el correo directamente en caché.
+    string hashCorreo = Convert.ToHexString(
+        SHA256.HashData(Encoding.UTF8.GetBytes(correo)));
+
+    string claveCooldown = $"RecoveryCooldown_{hashCorreo}";
+
+    // Comprobar si todavía existe un tiempo de espera.
+    if (_memoryCache.TryGetValue(
+        claveCooldown, out DateTime expiracion))
+    {
+        int segundosRestantes = Math.Max(
+            1,
+            (int)Math.Ceiling(
+                (expiracion - DateTime.UtcNow).TotalSeconds));
+
+        if (segundosRestantes > 0)
         {
-            if (string.IsNullOrWhiteSpace(correo))
-            {
-                ViewBag.Error =
-                    "Ingresa tu correo electrónico.";
+            ViewBag.Error =
+                "Debes esperar antes de solicitar otro enlace.";
 
-                return View();
-            }
-
-            correo = correo.Trim().ToLowerInvariant();
-
-            var mensajeGenerico =
-                "Si el correo está registrado, recibirás un enlace de recuperación.";
-
-            var usuario = await _context.Usuarios
-                .FirstOrDefaultAsync(u =>
-                    u.Correo == correo && u.Activo);
-
-            // No revelar si el correo existe.
-            if (usuario == null)
-            {
-                ViewBag.Mensaje = mensajeGenerico;
-                return View();
-            }
-
-            // Generar token aleatorio de 32 bytes.
-            string token = Convert.ToHexString(
-                RandomNumberGenerator.GetBytes(32));
-
-            // Guardar únicamente el hash del token.
-            string tokenHash = ObtenerHashToken(token);
-
-            usuario.TokenRecuperacion = tokenHash;
-            usuario.TokenExpiracion =
-                DateTime.UtcNow.AddMinutes(30);
-
-            await _context.SaveChangesAsync();
-
-            string enlace = Url.Action(
-                nameof(ResetPassword),
-                "Account",
-                new
-                {
-                    token,
-                    correo = usuario.Correo
-                },
-                Request.Scheme)!;
-
-            string mensaje = $@"
-                <h2>Recuperación de contraseña - MAJ_DB</h2>
-                <p>Hemos recibido una solicitud para restablecer tu contraseña.</p>
-                <p>Haz clic en el siguiente enlace:</p>
-                <a href='{enlace}'>Restablecer mi contraseña</a>
-                <p>Este enlace vence en 30 minutos.</p>
-                <p>Si no solicitaste este cambio, ignora este correo.</p>";
-
-            try
-            {
-                await _emailService.EnviarCorreoAsync(
-                    usuario.Correo,
-                    "Recuperación de contraseña - MAJ_DB",
-                    mensaje);
-
-                ViewBag.Mensaje = mensajeGenerico;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(
-                    ex,
-                    "No se pudo enviar el correo de recuperación.");
-
-                usuario.TokenRecuperacion = null;
-                usuario.TokenExpiracion = null;
-
-                await _context.SaveChangesAsync();
-
-                // Mantener el mismo mensaje para no revelar
-                // si el correo está registrado.
-                ViewBag.Mensaje = mensajeGenerico;
-            }
+            ViewBag.CooldownSeconds = segundosRestantes;
+            ViewBag.Correo = correo;
 
             return View();
         }
+    }
+
+    // Aplicar espera de 60 segundos.
+    DateTime nuevaExpiracion = DateTime.UtcNow.AddSeconds(60);
+
+    _memoryCache.Set(
+        claveCooldown,
+        nuevaExpiracion,
+        nuevaExpiracion);
+
+    var mensajeGenerico =
+        "Si el correo está registrado, recibirás un enlace de recuperación.";
+
+    var usuario = await _context.Usuarios
+        .FirstOrDefaultAsync(u =>
+            u.Correo == correo && u.Activo);
+
+    // No revelar si el correo existe.
+    if (usuario == null)
+    {
+        ViewBag.Mensaje = mensajeGenerico;
+        ViewBag.CooldownSeconds = 60;
+        ViewBag.Correo = correo;
+
+        return View();
+    }
+
+    // Generar token aleatorio de 32 bytes.
+    string token = Convert.ToHexString(
+        RandomNumberGenerator.GetBytes(32));
+
+    // Guardar únicamente el hash del token.
+    string tokenHash = ObtenerHashToken(token);
+
+    usuario.TokenRecuperacion = tokenHash;
+    usuario.TokenExpiracion = DateTime.UtcNow.AddMinutes(30);
+
+    await _context.SaveChangesAsync();
+
+    string enlace = Url.Action(
+        nameof(ResetPassword),
+        "Account",
+        new
+        {
+            token,
+            correo = usuario.Correo
+        },
+        Request.Scheme)!;
+
+    string mensaje = $@"
+        <h2>Recuperación de contraseña - MAJ_DB</h2>
+        <p>Hemos recibido una solicitud para restablecer tu contraseña.</p>
+        <p>Haz clic en el siguiente enlace:</p>
+        <a href='{enlace}'>Restablecer mi contraseña</a>
+        <p>Este enlace vence en 30 minutos.</p>
+        <p>Si no solicitaste este cambio, ignora este correo.</p>";
+
+    try
+    {
+        await _emailService.EnviarCorreoAsync(
+            usuario.Correo,
+            "Recuperación de contraseña - MAJ_DB",
+            mensaje);
+
+        ViewBag.Mensaje = mensajeGenerico;
+    }
+    catch (Exception ex)
+    {
+        _logger.LogError(
+            ex,
+            "No se pudo enviar el correo de recuperación.");
+
+        usuario.TokenRecuperacion = null;
+        usuario.TokenExpiracion = null;
+
+        await _context.SaveChangesAsync();
+
+        ViewBag.Mensaje = mensajeGenerico;
+    }
+
+    ViewBag.CooldownSeconds = 60;
+    ViewBag.Correo = correo;
+
+    return View();
+}
+
 
         // ==========================================
         // MOSTRAR FORMULARIO DE NUEVA CONTRASEÑA
@@ -516,5 +556,11 @@ return RedirectToAction(nameof(Login));
                        guardado,
                        recibido);
         }
+        [Authorize]
+[HttpGet]
+public IActionResult AccesoDenegado()
+{
+    return View();
+}
     }
 }

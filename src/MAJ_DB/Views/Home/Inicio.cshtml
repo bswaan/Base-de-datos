@@ -1,0 +1,287 @@
+
+@{
+    Layout = null;
+    ViewData["Title"] = "Bienvenido a MAJ_DB";
+}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MAJDB | Administración de bases de datos</title>
+
+    <link rel="stylesheet"
+          href="~/css/dashboard.css"
+          asp-append-version="true" />
+          <link rel="icon" type="image/png" href="~/images/logo.png" asp-append-version="true" />
+
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #e8f3ff;
+            color: #172554;
+        }
+
+        .welcome-page {
+            min-height: 100vh;
+        }
+
+        .welcome-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 6%;
+            background: #fff;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 25px;
+            font-weight: 700;
+            color: #172554;
+        }
+
+        .brand img {
+            width: 55px;
+            height: 55px;
+            object-fit: contain;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 12px;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 12px 22px;
+            border-radius: 9px;
+            text-decoration: none;
+            font-weight: 600;
+            transition: .2s;
+        }
+
+        .btn-login {
+            background: #5275ff;
+            color: white;
+        }
+
+        .btn-register {
+            background: white;
+            color: #172554;
+            border: 1px solid #5275ff;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            opacity: .9;
+        }
+
+        .hero {
+            display: grid;
+            grid-template-columns: 1.2fr .8fr;
+            align-items: center;
+            gap: 40px;
+            padding: 75px 8%;
+        }
+
+        .hero h1 {
+            font-size: clamp(32px, 5vw, 52px);
+            margin-bottom: 20px;
+            color: #172554;
+        }
+
+        .hero h1 span {
+            color: #5275ff;
+        }
+
+        .hero p {
+            color: #526783;
+            font-size: 18px;
+            line-height: 1.7;
+            margin-bottom: 28px;
+        }
+
+        .hero-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px;
+        }
+
+        .hero-image {
+            background: white;
+            border-radius: 25px;
+            padding: 35px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 300px;
+        }
+
+        .hero-image img {
+            width: 100%;
+            max-width: 260px;
+            object-fit: contain;
+        }
+
+        .features {
+            padding: 30px 8% 70px;
+        }
+
+        .features h2 {
+            text-align: center;
+            font-size: 30px;
+            margin-bottom: 30px;
+        }
+
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+
+        .feature {
+            background: white;
+            padding: 25px;
+            border-radius: 14px;
+            border: 1px solid #d3dfed;
+        }
+
+        .feature h3 {
+            color: #5275ff;
+            margin-bottom: 10px;
+        }
+
+        .feature p {
+            color: #64748b;
+            line-height: 1.5;
+        }
+
+        footer {
+            text-align: center;
+            padding: 25px;
+            color: #64748b;
+            background: white;
+        }
+
+        @@media (max-width: 750px) {
+            .welcome-nav {
+                flex-direction: column;
+                gap: 18px;
+            }
+
+            .hero {
+                grid-template-columns: 1fr;
+                padding: 45px 7%;
+            }
+
+            .hero-image {
+                min-height: 220px;
+            }
+
+            .feature-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <main class="welcome-page">
+
+        <header class="welcome-nav">
+            <div class="brand">
+                <img src="~/images/logo.png" alt="Logo MAJ_DB" />
+                <span>MAJDB</span>
+            </div>
+
+            <nav class="nav-links">
+                <a asp-controller="Account"
+                   asp-action="Login"
+                   class="btn btn-login">
+                    Iniciar sesión
+                </a>
+
+                <a asp-controller="Account"
+                   asp-action="Register"
+                   class="btn btn-register">
+                    Registrarse
+                </a>
+            </nav>
+        </header>
+
+        <section class="hero">
+            <div>
+                <h1>
+                    Bienvenido a <span>MAJDB</span>
+                </h1>
+
+                <p>
+                    Administración y monitoreo de bases de datos.
+                    Gestiona tus servidores SQL Server, supervisa
+                    su rendimiento y administra tus bases de datos
+                    desde una sola plataforma.
+                </p>
+
+              
+            </div>
+
+            <div class="hero-image">
+                <img src="~/images/logo.png"
+                     alt="Sistema MAJ_DB" />
+            </div>
+        </section>
+
+        <section class="features">
+            <h2>Conoce nuestras funcionalidades</h2>
+
+            <div class="feature-grid">
+                <article class="feature">
+                    <h3>Administración de servidores</h3>
+                    <p>Registra y administra tus instancias de SQL Server.</p>
+                </article>
+
+                <article class="feature">
+                    <h3>Gestión de bases de datos</h3>
+                    <p>Consulta y administra tus bases de datos.</p>
+                </article>
+
+                <article class="feature">
+                    <h3>Monitoreo</h3>
+                    <p>Supervisa el estado y rendimiento de tus servidores.</p>
+                </article>
+
+                <article class="feature">
+                    <h3>Respaldos</h3>
+                    <p>Gestiona operaciones de respaldo y recuperación.</p>
+                </article>
+
+                <article class="feature">
+                    <h3>Optimización</h3>
+                    <p>Analiza consultas y detecta oportunidades de mejora.</p>
+                </article>
+
+                <article class="feature">
+                    <h3>Seguridad</h3>
+                    <p>Controla el acceso mediante usuarios y roles.</p>
+                </article>
+            </div>
+        </section>
+
+        <footer>
+            MAJ_DB · Administración y monitoreo de bases de datos
+        </footer>
+
+    </main>
+</body>
+</html>

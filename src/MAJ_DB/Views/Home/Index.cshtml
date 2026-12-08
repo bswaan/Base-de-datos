@@ -11,9 +11,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MAJ_DB | Panel principal</title>
-    <link rel="stylesheet" href="~/css/dashboard.css" />
-
+    <title>MAJDB | Panel principal</title>
+<link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
+<link rel="icon" type="image/png" href="~/images/logo.png" asp-append-version="true" />
     <style>
         .overview-grid {
             display: grid;
@@ -320,10 +320,10 @@
         <aside class="sidebar">
 
             <div class="sidebar-logo">
-                <img src="~/images/maj-db-logo.jpeg"
+                <img src="~/images/logo.png"
                      alt="Logo MAJ_DB"
                      class="logo-img" />
-                <h2>MAJ_DB</h2>
+                <h2>MAJDB</h2>
             </div>
 
             <nav class="sidebar-menu">
@@ -331,12 +331,17 @@
                 <a href="/Servidores/Index">Servidores</a>
                 <a href="/BasesDatos/Index">Bases de datos</a>
                 <a href="/Consultas/Index">Consultas</a>
-                <a href="/Respaldos">Respaldos</a>
+                <a href="/Respaldos/Index">Respaldos</a>
                 <a href="/Monitoreo/Index">Monitoreo</a>
-                <a href="/Errores">Errores y alertas</a>
-                <a href="/Analisis">Gráficas y trazas</a>
-                @if (User.IsInRole("Administrador")) { <a href="/Usuarios">Usuarios</a> }
-     <a href="#">Configuración</a>
+                <a href="/Errores/Index">Errores y alertas</a>
+                <a href="/Analisis/Index">Gráficas y trazas</a>
+                <a href="/Usuarios/Bitacora"
+   class="@(ViewContext.RouteData.Values["controller"]?.ToString() == "Usuarios" &&
+             ViewContext.RouteData.Values["action"]?.ToString() == "Bitacora" ? "active" : "")">
+    Bitácora
+</a>
+                @if (User.IsInRole("Administrador")) { <a href="/Usuarios/Index">Usuarios</a> }
+     <a href="/Configuracion/Index">Configuración</a>
             </nav>
 
         </aside>
@@ -371,7 +376,7 @@
             </header>
 
             <section class="welcome">
-                <h2>Bienvenido a MAJ_DB</h2>
+                <h2>Bienvenido a MAJDB</h2>
                 <p>Administración y monitoreo de bases de datos.</p>
             </section>
 

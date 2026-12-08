@@ -9,16 +9,15 @@ using MAJ_DB.ViewModels;
 
 namespace MAJ_DB.Controllers
 {
-    [Authorize(Roles = "Administrador")]
-    public class UsuariosController : Controller
-    {
+[Authorize]
+public class UsuariosController : Controller    {
         private readonly MAJDBContext _context;
 
         public UsuariosController(MAJDBContext context) => _context = context;
 
         private bool EsPropio(int id) =>
             User.FindFirstValue(ClaimTypes.NameIdentifier) == id.ToString();
-
+[Authorize(Roles = "Administrador")]
         public async Task<IActionResult> Index()
         {
             var usuarios = await _context.Usuarios.AsNoTracking().OrderBy(u => u.Nombre).ToListAsync();
@@ -39,7 +38,8 @@ namespace MAJ_DB.Controllers
             return View(filas);
         }
 
-        [HttpGet]
+   [Authorize(Roles = "Administrador")]
+[HttpGet]
         public async Task<IActionResult> Formulario(int id = 0)
         {
             var modelo = new UsuarioFormViewModel();
@@ -68,8 +68,9 @@ namespace MAJ_DB.Controllers
             return View(modelo);
         }
 
-        [HttpPost]
-        [ValidateAntiForgeryToken]
+     [Authorize(Roles = "Administrador")]
+[HttpPost]
+[ValidateAntiForgeryToken]
         public async Task<IActionResult> Formulario(UsuarioFormViewModel modelo)
         {
             bool nuevo = modelo.IdUsuario == 0;
@@ -145,8 +146,9 @@ namespace MAJ_DB.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        [HttpPost]
-        [ValidateAntiForgeryToken]
+     [Authorize(Roles = "Administrador")]
+[HttpPost]
+[ValidateAntiForgeryToken]
         public async Task<IActionResult> CambiarEstado(int id)
         {
             var usuario = await _context.Usuarios.FindAsync(id);
@@ -163,7 +165,7 @@ namespace MAJ_DB.Controllers
 
             return RedirectToAction(nameof(Index));
         }
-
+[Authorize(Roles = "Administrador")]
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Eliminar(int id)
@@ -183,6 +185,7 @@ namespace MAJ_DB.Controllers
             return RedirectToAction(nameof(Index));
         }
 
+[HttpGet]
         public async Task<IActionResult> Bitacora(string? busqueda)
         {
             var consulta = _context.BitacoraActividad.AsNoTracking();

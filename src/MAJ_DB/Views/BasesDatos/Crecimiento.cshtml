@@ -53,7 +53,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>MAJ_DB | Crecimiento de almacenamiento</title>
+    <title>MAJDB | Crecimiento de almacenamiento</title>
 
     <link rel="stylesheet" href="~/css/dashboard.css" />
     <link rel="stylesheet" href="~/css/servidores.css" />
@@ -202,18 +202,50 @@
             color: #2563eb;
         }
 
-        @@media (max-width: 700px) {
-            .growth-container {
-                padding: 12px;
-            }
+@@media (max-width: 700px) {
+    .growth-container {
+        padding: 12px;
+    }
 
-            .growth-table {
-                min-width: 650px;
-            }
+    .growth-table {
+        min-width: 650px;
+    }
 
-            .growth-table-container {
-                overflow-x: auto;
-            }
+    .growth-table-container {
+        overflow-x: auto;
+    }
+}
+
+/* Información del usuario */
+.user-details {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+}
+
+.user-name {
+    font-weight: 600;
+    color: #172554;
+}
+
+.user-role {
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.user-role.admin {
+    background: #e0e7ff;
+    color: #4338ca;
+}
+
+.user-role.usuario {
+    background: #dcfce7;
+    color: #15803d;
+}
+  
         }
     </style>
 </head>
@@ -224,10 +256,10 @@
 
     <aside class="sidebar">
         <div class="sidebar-logo">
-            <img src="~/images/maj-db-logo.jpeg"
+            <img src="~/images/logo.png"
                  alt="Logo MAJ_DB"
                  class="logo-img" />
-            <h2>MAJ_DB</h2>
+            <h2>MAJDB</h2>
         </div>
 
         <nav class="sidebar-menu">
@@ -249,16 +281,28 @@
         <header class="topbar">
             <h1>Crecimiento de almacenamiento</h1>
 
-            <div class="user-info">
-                @await Component.InvokeAsync("Notificaciones")
-                <span>@User.Identity?.Name</span>
+                      <div class="user-info">
+    @await Component.InvokeAsync("Notificaciones")
 
-                <form asp-controller="Account"
-                      asp-action="Logout"
-                      method="post">
-                    <button type="submit">Cerrar sesión</button>
-                </form>
-            </div>
+    <div class="user-details">
+        <span class="user-name">@User.Identity?.Name</span>
+
+        @if (User.IsInRole("Administrador"))
+        {
+            <span class="user-role admin">Administrador</span>
+        }
+        else
+        {
+            <span class="user-role usuario">Usuario</span>
+        }
+    </div>
+
+    <form asp-controller="Account"
+          asp-action="Logout"
+          method="post">
+        <button type="submit">Cerrar sesión</button>
+    </form>
+</div>
         </header>
 
         <div class="growth-container">

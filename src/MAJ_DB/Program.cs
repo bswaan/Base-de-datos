@@ -47,7 +47,9 @@ builder.Services.AddAuthentication(
     .AddCookie(options =>
     {
         options.LoginPath = "/Account/Login";
-        options.AccessDeniedPath = "/Account/Login";
+
+        // Página para usuarios autenticados sin permisos.
+        options.AccessDeniedPath = "/Account/AccesoDenegado";
 
         options.ExpireTimeSpan = TimeSpan.FromMinutes(30);
 
@@ -62,8 +64,6 @@ builder.Services.AddAuthentication(
 
         options.Cookie.Name = "MAJ_DB.Auth";
 
-        // Unidad 6: comprobar que el usuario siga activo
-        // y actualizar sus roles vigentes.
         options.Events.OnValidatePrincipal = SesionUsuario.Validar;
     });
 
@@ -78,7 +78,7 @@ builder.Services.AddDbContext<MAJDBContext>(options =>
 // ==========================================
 // CONSTRUIR APLICACIÓN
 // ==========================================
-
+builder.Services.AddMemoryCache();
 var app = builder.Build();
 
 // ==========================================
@@ -104,9 +104,10 @@ app.UseAuthorization();
 
 app.MapStaticAssets();
 
+
 app.MapControllerRoute(
     name: "default",
-    pattern: "{controller=Home}/{action=Index}/{id?}")
+    pattern: "{controller=Home}/{action=Inicio}/{id?}")
     .WithStaticAssets();
 
 // ==========================================

@@ -8,6 +8,7 @@ using MAJ_DB.Models.Data;
 using MAJ_DB.Models;
 using MAJ_DB.Models.ViewModels;
 using System.IO;
+using System.Security.Claims;
 
 namespace MAJ_DB.Controllers
 {
@@ -30,249 +31,584 @@ namespace MAJ_DB.Controllers
                 "MAJ_DB.CredencialesServidor.v1");
         }
 
-        public async Task<IActionResult> Index(int id)
+
+        // Comprueba si el usuario puede consultar una instancia.
+        private async Task<bool> PuedeVerInstanciaAsync(int idInstancia)
         {
-            // Si se entra desde el menú sin seleccionar una instancia,
-            // mostrar la vista con el mensaje correspondiente.
-            if (id <= 0)
-            {
-                ViewBag.SinServidor = true;
-                return View(new List<object>());
-            }
+            if (User.IsInRole("Administrador"))
+                return true;
 
-            ViewBag.SinServidor = false;
+            var idUsuarioTexto = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-            var servidor = await _context.InstanciasServidor
-                .AsNoTracking()
-                .FirstOrDefaultAsync(s => s.IdInstancia == id);
+            if (!int.TryParse(idUsuarioTexto, out int idUsuario))
+                return false;
 
-            if (servidor == null)
-            {
-                return NotFound("No se encontró la instancia.");
-            }
+            return await _context.PermisosInstancia.AnyAsync(p =>
+                p.IdUsuario == idUsuario &&
+                p.IdInstancia == idInstancia &&
+                (p.PuedeVer || p.PuedeAdministrar) &&
+                (p.FechaExpiracion == null ||
+                 p.FechaExpiracion > DateTime.UtcNow));
+        }
 
-            if (!servidor.Activa)
+        // Comprueba si el usuario puede modificar una instancia.
+        private async Task<bool> PuedeAdministrarInstanciaAsync(int idInstancia)
+        {
+            if (User.IsInRole("Administrador"))
+                return true;
+
+            var idUsuarioTexto = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (!int.TryParse(idUsuarioTexto, out int idUsuario))
+                return false;
+
+            return await _context.PermisosInstancia.AnyAsync(p =>
+                p.IdUsuario == idUsuario &&
+                p.IdInstancia == idInstancia &&
+                p.PuedeAdministrar &&
+                (p.FechaExpiracion == null ||
+                 p.FechaExpiracion > DateTime.UtcNow));
+        }
+
+
+public async Task<IActionResult> Index(int id)
+{
+    // Si se entra desde el menú sin seleccionar una instancia.
+    if (id <= 0)
+    {
+        ViewBag.SinServidor = true;
+        return View(new List<object>());
+    }
+
+    ViewBag.SinServidor = false;
+
+    if (!await PuedeVerInstanciaAsync(id))
+        return NotFound("No se encontró la instancia o no tienes permiso para consultarla.");
+
+    var servidor = await _context.InstanciasServidor
+        .AsNoTracking()
+        .FirstOrDefaultAsync(s => s.IdInstancia == id);
+
+    if (servidor == null)
+        return NotFound("No se encontró la instancia.");
+
+    ViewBag.PuedeAdministrar =
+        await PuedeAdministrarInstanciaAsync(id);
+
+    if (!servidor.Activa)
+        return BadRequest("La instancia se encuentra desactivada.");
+
+    try
+    {
+        string servidorIngresado = servidor.Servidor.Trim();
+
+        // Detectar si es una instancia LocalDB.
+        bool esLocalDB = servidorIngresado.StartsWith(
+            "(localdb)\\",
+            StringComparison.OrdinalIgnoreCase);
+
+        var constructor = new SqlConnectionStringBuilder
+        {
+            DataSource = esLocalDB
+                ? servidorIngresado
+                : $"{servidorIngresado},{servidor.Puerto}",
+
+            Encrypt = servidor.Encrypt,
+            TrustServerCertificate = servidor.TrustServerCertificate,
+            ConnectTimeout = 10
+        };
+
+        // Configurar autenticación.
+        if (servidor.TipoAutenticacion == "Windows")
+        {
+            constructor.IntegratedSecurity = true;
+        }
+        else if (servidor.TipoAutenticacion == "SQL")
+        {
+            if (esLocalDB)
             {
                 return BadRequest(
-                    "La instancia se encuentra desactivada.");
+                    "LocalDB requiere autenticación de Windows.");
             }
 
-            try
+            if (string.IsNullOrWhiteSpace(servidor.PasswordCifrado))
             {
-                string servidorIngresado = servidor.Servidor.Trim();
-
-                // Detectar si es una instancia LocalDB.
-                bool esLocalDB = servidorIngresado.StartsWith(
-                    "(localdb)\\",
-                    StringComparison.OrdinalIgnoreCase);
-
-                var constructor = new SqlConnectionStringBuilder
-                {
-                    DataSource = esLocalDB
-                        ? servidorIngresado
-                        : $"{servidorIngresado},{servidor.Puerto}",
-
-                    Encrypt = servidor.Encrypt,
-                    TrustServerCertificate = servidor.TrustServerCertificate,
-                    ConnectTimeout = 10
-                };
-
-                // Configurar autenticación.
-                if (servidor.TipoAutenticacion == "Windows")
-                {
-                    constructor.IntegratedSecurity = true;
-                }
-                else if (servidor.TipoAutenticacion == "SQL")
-                {
-                    if (esLocalDB)
-                    {
-                        return BadRequest(
-                            "LocalDB requiere autenticación de Windows.");
-                    }
-
-                    if (string.IsNullOrWhiteSpace(
-                        servidor.PasswordCifrado))
-                    {
-                        throw new InvalidOperationException(
-                            "La instancia no tiene credenciales registradas.");
-                    }
-
-                    constructor.UserID = servidor.UsuarioConexion;
-
-                    constructor.Password = _protector.Unprotect(
-                        servidor.PasswordCifrado);
-                }
-                else
-                {
-                    return BadRequest(
-                        "El tipo de autenticación no es válido.");
-                }
-
-                var basesDatos = new List<object>();
-
-                using var conexion = new SqlConnection(
-                    constructor.ConnectionString);
-
-                await conexion.OpenAsync();
-
-                // Obtener las bases de datos de la instancia.
-                var listaBases =
-    new List<(int Id, string Nombre, string Estado, string Modelo)>();
-
-                using (var comandoLista = new SqlCommand(
-                    @"SELECT
-    database_id,
-    name,
-    state_desc,
-    recovery_model_desc
-FROM sys.databases
-ORDER BY name;",
-                    conexion))
-                using (var lectorLista =
-                    await comandoLista.ExecuteReaderAsync())
-                {
-                    while (await lectorLista.ReadAsync())
-                    {
-                       listaBases.Add((
-    Convert.ToInt32(lectorLista["database_id"]),
-    lectorLista["name"].ToString()!,
-    lectorLista["state_desc"].ToString()!,
-    lectorLista["recovery_model_desc"].ToString()!
-));
-                    }
-                }
-
-                // Consultar el espacio de cada base de datos.
-                foreach (var bd in listaBases)
-                {
-                    decimal? tamanoMB = null;
-                    decimal? espacioUtilizadoMB = null;
-                    decimal? espacioLibreMB = null;
-
-                    if (bd.Estado == "ONLINE")
-                    {
-                        try
-                        {
-                            // Escapar el nombre para utilizarlo
-                            // de forma segura como identificador SQL.
-                            string nombreSeguro =
-                                bd.Nombre.Replace("]", "]]");
-
-                            using var comandoEspacio = new SqlCommand(
-                                $@"USE [{nombreSeguro}];
-
-                                  SELECT
-                                    CAST(
-                                        COALESCE(SUM(size), 0) * 8.0 / 1024
-                                        AS DECIMAL(18,2)
-                                    ) AS TamanoMB,
-
-                                    CAST(
-                                        COALESCE(
-                                            SUM(FILEPROPERTY(name, 'SpaceUsed')),
-                                            0
-                                        ) * 8.0 / 1024
-                                        AS DECIMAL(18,2)
-                                    ) AS EspacioUtilizadoMB,
-
-                                    CAST(
-                                        COALESCE(
-                                            SUM(
-                                                size - FILEPROPERTY(
-                                                    name, 'SpaceUsed'
-                                                )
-                                            ),
-                                            0
-                                        ) * 8.0 / 1024
-                                        AS DECIMAL(18,2)
-                                    ) AS EspacioLibreMB
-
-                                  FROM sys.database_files
-                                  WHERE type = 0;",
-                                conexion);
-
-                            using var lectorEspacio =
-                                await comandoEspacio.ExecuteReaderAsync();
-
-                            if (await lectorEspacio.ReadAsync())
-                            {
-                                tamanoMB = Convert.ToDecimal(
-                                    lectorEspacio["TamanoMB"]);
-
-                                espacioUtilizadoMB = Convert.ToDecimal(
-                                    lectorEspacio["EspacioUtilizadoMB"]);
-
-                                espacioLibreMB = Convert.ToDecimal(
-                                    lectorEspacio["EspacioLibreMB"]);
-                            }
-                        }
-                        catch (SqlException ex)
-                        {
-                            // Una base de datos sin permisos de consulta
-                            // no impedirá mostrar las demás.
-                            _logger.LogWarning(
-                                ex,
-                                "No fue posible consultar el espacio de la base {BaseDatos}.",
-                                bd.Nombre);
-                        }
-                    }
-
-                    // Guardar una medición histórica cuando se obtuvieron
-                    // correctamente los datos de almacenamiento.
-                   if (bd.Id > 4 &&
-    tamanoMB.HasValue &&
-    espacioUtilizadoMB.HasValue &&
-    espacioLibreMB.HasValue)
-                    {
-                        _context.HistorialAlmacenamiento.Add(
-                            new HistorialAlmacenamiento
-                            {
-                                IdInstancia = servidor.IdInstancia,
-                                NombreBaseDatos = bd.Nombre,
-                                TamanoMB = tamanoMB.Value,
-                                EspacioUtilizadoMB = espacioUtilizadoMB.Value,
-                                EspacioLibreMB = espacioLibreMB.Value,
-                                FechaRegistro = DateTime.Now
-                            });
-                    }
-
-                    // Agregar la información para mostrarla en la vista.
-                    basesDatos.Add(new
-                    {
-                        Nombre = bd.Nombre,
-                        Estado = bd.Estado,
-                        ModeloRecuperacion = bd.Modelo,
-                        TamanoMB = tamanoMB,
-                        EspacioUtilizadoMB = espacioUtilizadoMB,
-                        EspacioLibreMB = espacioLibreMB
-                    });
-                }
-
-                // Guardar todas las mediciones obtenidas.
-                await _context.SaveChangesAsync();
-
-                ViewBag.AliasServidor = servidor.Alias;
-                ViewBag.IdInstancia = servidor.IdInstancia;
-
-                return View(basesDatos);
+                throw new InvalidOperationException(
+                    "La instancia no tiene credenciales registradas.");
             }
-            catch (Exception ex)
-            {
-                _logger.LogError(
-                    ex,
-                    "Error al consultar las bases de datos de la instancia {IdInstancia}.",
-                    id);
 
-                return Content(
-                    "No fue posible consultar las bases de datos. " +
-                    "Verifica la conexión y las credenciales del servidor.");
+            constructor.UserID = servidor.UsuarioConexion;
+
+            constructor.Password = _protector.Unprotect(
+                servidor.PasswordCifrado);
+        }
+        else
+        {
+            return BadRequest(
+                "El tipo de autenticación no es válido.");
+        }
+
+        var basesDatos = new List<object>();
+
+        using var conexion = new SqlConnection(
+            constructor.ConnectionString);
+
+        await conexion.OpenAsync();
+
+        // Obtener las bases de datos y detectar los snapshots.
+        var listaBases = new List<(
+            int Id,
+            string Nombre,
+            string Estado,
+            string Modelo,
+            int? IdBaseOriginal,
+            string? NombreBaseOriginal)>();
+
+        using (var comandoLista = new SqlCommand(
+            @"SELECT
+                d.database_id,
+                d.name,
+                d.state_desc,
+                d.recovery_model_desc,
+                d.source_database_id,
+                original.name AS NombreBaseOriginal
+            FROM sys.databases d
+            LEFT JOIN sys.databases original
+                ON d.source_database_id = original.database_id
+            ORDER BY d.name;",
+            conexion))
+        using (var lectorLista =
+            await comandoLista.ExecuteReaderAsync())
+        {
+            while (await lectorLista.ReadAsync())
+            {
+                int? idBaseOriginal =
+                    lectorLista["source_database_id"] == DBNull.Value
+                        ? null
+                        : Convert.ToInt32(
+                            lectorLista["source_database_id"]);
+
+                string? nombreBaseOriginal =
+                    lectorLista["NombreBaseOriginal"] == DBNull.Value
+                        ? null
+                        : lectorLista["NombreBaseOriginal"].ToString();
+
+                listaBases.Add((
+                    Convert.ToInt32(lectorLista["database_id"]),
+                    lectorLista["name"].ToString()!,
+                    lectorLista["state_desc"].ToString()!,
+                    lectorLista["recovery_model_desc"].ToString()!,
+                    idBaseOriginal,
+                    nombreBaseOriginal
+                ));
             }
         }
+
+        // Consultar el espacio de cada base de datos.
+        foreach (var bd in listaBases)
+        {
+            decimal? tamanoMB = null;
+            decimal? espacioUtilizadoMB = null;
+            decimal? espacioLibreMB = null;
+
+            if (bd.Estado == "ONLINE")
+            {
+                try
+                {
+                    // Escapar el nombre como identificador SQL.
+                    string nombreSeguro =
+                        bd.Nombre.Replace("]", "]]");
+
+                    using var comandoEspacio = new SqlCommand(
+                        $@"USE [{nombreSeguro}];
+
+                        SELECT
+                            CAST(
+                                COALESCE(SUM(size), 0) * 8.0 / 1024
+                                AS DECIMAL(18,2)
+                            ) AS TamanoMB,
+
+                            CAST(
+                                COALESCE(
+                                    SUM(FILEPROPERTY(name, 'SpaceUsed')),
+                                    0
+                                ) * 8.0 / 1024
+                                AS DECIMAL(18,2)
+                            ) AS EspacioUtilizadoMB,
+
+                            CAST(
+                                COALESCE(
+                                    SUM(
+                                        size - FILEPROPERTY(
+                                            name, 'SpaceUsed'
+                                        )
+                                    ),
+                                    0
+                                ) * 8.0 / 1024
+                                AS DECIMAL(18,2)
+                            ) AS EspacioLibreMB
+
+                        FROM sys.database_files
+                        WHERE type = 0;",
+                        conexion);
+
+                    using var lectorEspacio =
+                        await comandoEspacio.ExecuteReaderAsync();
+
+                    if (await lectorEspacio.ReadAsync())
+                    {
+                        tamanoMB = Convert.ToDecimal(
+                            lectorEspacio["TamanoMB"]);
+
+                        espacioUtilizadoMB = Convert.ToDecimal(
+                            lectorEspacio["EspacioUtilizadoMB"]);
+
+                        espacioLibreMB = Convert.ToDecimal(
+                            lectorEspacio["EspacioLibreMB"]);
+                    }
+                }
+                catch (SqlException ex)
+                {
+                    _logger.LogWarning(
+                        ex,
+                        "No fue posible consultar el espacio de la base {BaseDatos}.",
+                        bd.Nombre);
+                }
+            }
+
+            // Guardar historial solamente para bases de usuario
+            // que no sean snapshots y tengan mediciones válidas.
+            if (bd.Id > 4 &&
+                !bd.IdBaseOriginal.HasValue &&
+                tamanoMB.HasValue &&
+                espacioUtilizadoMB.HasValue &&
+                espacioLibreMB.HasValue)
+            {
+                _context.HistorialAlmacenamiento.Add(
+                    new HistorialAlmacenamiento
+                    {
+                        IdInstancia = servidor.IdInstancia,
+                        NombreBaseDatos = bd.Nombre,
+                        TamanoMB = tamanoMB.Value,
+                        EspacioUtilizadoMB = espacioUtilizadoMB.Value,
+                        EspacioLibreMB = espacioLibreMB.Value,
+                        FechaRegistro = DateTime.Now
+                    });
+            }
+
+            // Agregar información para mostrarla en la vista.
+            basesDatos.Add(new
+            {
+                Nombre = bd.Nombre,
+                Estado = bd.Estado,
+                ModeloRecuperacion = bd.Modelo,
+                TamanoMB = tamanoMB,
+                EspacioUtilizadoMB = espacioUtilizadoMB,
+                EspacioLibreMB = espacioLibreMB,
+                EsSnapshot = bd.IdBaseOriginal.HasValue,
+                NombreBaseOriginal = bd.NombreBaseOriginal
+            });
+        }
+
+        // Guardar las mediciones obtenidas.
+        await _context.SaveChangesAsync();
+
+        ViewBag.AliasServidor = servidor.Alias;
+        ViewBag.IdInstancia = servidor.IdInstancia;
+
+        return View(basesDatos);
+    }
+    catch (Exception ex)
+    {
+        _logger.LogError(
+            ex,
+            "Error al consultar las bases de datos de la instancia {IdInstancia}.",
+            id);
+
+        return Content(
+            "No fue posible consultar las bases de datos. " +
+            "Verifica la conexión y las credenciales del servidor.");
+    }
+}
+
+
+[HttpGet]
+public async Task<IActionResult> ExplorarSnapshot(
+    int id,
+    string nombreSnapshot)
+{
+    if (!await PuedeVerInstanciaAsync(id))
+        return NotFound("No se encontró la instancia o no tienes permiso.");
+
+    var servidor = await _context.InstanciasServidor
+        .AsNoTracking()
+        .FirstOrDefaultAsync(s => s.IdInstancia == id);
+
+    if (servidor == null)
+        return NotFound("No se encontró la instancia.");
+
+    if (!servidor.Activa)
+        return BadRequest("La instancia está desactivada.");
+
+    if (string.IsNullOrWhiteSpace(nombreSnapshot))
+        return BadRequest("Debes indicar un snapshot.");
+
+    try
+    {
+        using var conexion = CrearConexionServidor(servidor);
+        await conexion.OpenAsync();
+
+        string? nombreBaseOriginal = null;
+        string? estado = null;
+
+        // Verificar que realmente sea un snapshot.
+        using (var validar = new SqlCommand(
+            @"SELECT
+                b.name AS NombreBaseOriginal,
+                s.state_desc AS Estado
+              FROM sys.databases s
+              INNER JOIN sys.databases b
+                ON s.source_database_id = b.database_id
+              WHERE s.name = @nombre
+                AND s.source_database_id IS NOT NULL
+                AND s.database_id > 4;",
+            conexion))
+        {
+            validar.Parameters.AddWithValue(
+                "@nombre", nombreSnapshot);
+
+            using var lector = await validar.ExecuteReaderAsync();
+
+            if (await lector.ReadAsync())
+            {
+                nombreBaseOriginal =
+                    lector["NombreBaseOriginal"].ToString();
+
+                estado = lector["Estado"].ToString();
+            }
+        }
+
+       if (nombreBaseOriginal == null)
+{
+    ViewBag.IdInstancia = id;
+    return View("SnapshotNoDisponible");
+}
+        if (estado != "ONLINE")
+            return BadRequest("El snapshot no está disponible.");
+
+        // Cambiar el catálogo de conexión al snapshot.
+        conexion.ChangeDatabase(nombreSnapshot);
+
+        var modelo = new ExplorarSnapshotViewModel
+        {
+            IdInstancia = id,
+            AliasServidor = servidor.Alias,
+            NombreSnapshot = nombreSnapshot,
+            NombreBaseOriginal = nombreBaseOriginal
+        };
+
+        // Obtener las tablas y sus esquemas.
+        using (var comando = new SqlCommand(
+            @"SELECT
+                sc.name AS Esquema,
+                t.name AS NombreTabla
+              FROM sys.tables t
+              INNER JOIN sys.schemas sc
+                ON t.schema_id = sc.schema_id
+              ORDER BY sc.name, t.name;",
+            conexion))
+        using (var lector = await comando.ExecuteReaderAsync())
+        {
+            while (await lector.ReadAsync())
+            {
+                modelo.Tablas.Add(new TablaSnapshotViewModel
+                {
+                    Esquema = lector["Esquema"].ToString()!,
+                    NombreTabla = lector["NombreTabla"].ToString()!
+                });
+            }
+        }
+
+        return View("ExplorarSnapshot", modelo);
+    }
+    catch (Exception ex)
+    {
+        _logger.LogError(ex,
+            "Error al explorar el snapshot {Snapshot}.",
+            nombreSnapshot);
+
+        return Content(
+            "No fue posible explorar el snapshot: " + ex.Message);
+    }
+}
+
+
+[HttpGet]
+public async Task<IActionResult> VerTablaSnapshot(
+    int id,
+    string nombreSnapshot,
+    string esquema,
+    string nombreTabla)
+{
+    if (!await PuedeVerInstanciaAsync(id))
+        return NotFound("No se encontró la instancia o no tienes permiso.");
+
+    var servidor = await _context.InstanciasServidor
+        .AsNoTracking()
+        .FirstOrDefaultAsync(s => s.IdInstancia == id);
+
+    if (servidor == null)
+        return NotFound("No se encontró la instancia.");
+
+    if (!servidor.Activa)
+        return BadRequest("La instancia está desactivada.");
+
+    if (string.IsNullOrWhiteSpace(nombreSnapshot) ||
+        string.IsNullOrWhiteSpace(esquema) ||
+        string.IsNullOrWhiteSpace(nombreTabla))
+    {
+        return BadRequest("Faltan datos para consultar la tabla.");
+    }
+
+    try
+    {
+        using var conexion = CrearConexionServidor(servidor);
+        await conexion.OpenAsync();
+
+        string? nombreBaseOriginal = null;
+        string? estado = null;
+
+        // Validar nuevamente el snapshot.
+        using (var validar = new SqlCommand(
+            @"SELECT
+                b.name AS NombreBaseOriginal,
+                s.state_desc AS Estado
+              FROM sys.databases s
+              INNER JOIN sys.databases b
+                ON s.source_database_id = b.database_id
+              WHERE s.name = @nombre
+                AND s.source_database_id IS NOT NULL
+                AND s.database_id > 4;",
+            conexion))
+        {
+            validar.Parameters.AddWithValue(
+                "@nombre", nombreSnapshot);
+
+            using var lector = await validar.ExecuteReaderAsync();
+
+            if (await lector.ReadAsync())
+            {
+                nombreBaseOriginal =
+                    lector["NombreBaseOriginal"].ToString();
+
+                estado = lector["Estado"].ToString();
+            }
+        }
+
+      if (nombreBaseOriginal == null)
+{
+    ViewBag.IdInstancia = id;
+    return View("SnapshotNoDisponible");
+}
+
+        if (estado != "ONLINE")
+            return BadRequest("El snapshot no está disponible.");
+
+        conexion.ChangeDatabase(nombreSnapshot);
+
+        // Comprobar que la tabla pertenece al snapshot.
+        using (var validarTabla = new SqlCommand(
+            @"SELECT COUNT(*)
+              FROM sys.tables t
+              INNER JOIN sys.schemas s
+                ON t.schema_id = s.schema_id
+              WHERE s.name = @esquema
+                AND t.name = @tabla;",
+            conexion))
+        {
+            validarTabla.Parameters.AddWithValue("@esquema", esquema);
+            validarTabla.Parameters.AddWithValue("@tabla", nombreTabla);
+
+            int existe = Convert.ToInt32(
+                await validarTabla.ExecuteScalarAsync());
+
+            if (existe == 0)
+                return NotFound("La tabla no existe en este snapshot.");
+        }
+
+        var modelo = new DatosTablaSnapshotViewModel
+        {
+            IdInstancia = id,
+            AliasServidor = servidor.Alias,
+            NombreSnapshot = nombreSnapshot,
+            NombreBaseOriginal = nombreBaseOriginal,
+            Esquema = esquema,
+            NombreTabla = nombreTabla
+        };
+
+        // Escapar los identificadores SQL.
+        string esquemaSeguro = esquema.Replace("]", "]]");
+        string tablaSegura = nombreTabla.Replace("]", "]]");
+
+        // Consultar como máximo 100 registros.
+        using (var comando = new SqlCommand(
+            $@"SELECT TOP (100) *
+               FROM [{esquemaSeguro}].[{tablaSegura}];",
+            conexion))
+        using (var lector = await comando.ExecuteReaderAsync())
+        {
+            for (int i = 0; i < lector.FieldCount; i++)
+            {
+                modelo.Columnas.Add(lector.GetName(i));
+            }
+
+            while (await lector.ReadAsync())
+            {
+                var fila = new List<string?>();
+
+                for (int i = 0; i < lector.FieldCount; i++)
+                {
+                    object valor = lector.GetValue(i);
+
+                    if (valor == DBNull.Value)
+                    {
+                        fila.Add(null);
+                    }
+                    else if (valor is byte[] bytes)
+                    {
+                        fila.Add(Convert.ToBase64String(bytes));
+                    }
+                    else
+                    {
+                        fila.Add(Convert.ToString(valor));
+                    }
+                }
+
+                modelo.Registros.Add(fila);
+            }
+        }
+
+        return View("VerTablaSnapshot", modelo);
+    }
+    catch (Exception ex)
+    {
+        _logger.LogError(ex,
+            "Error al consultar la tabla {Tabla} del snapshot {Snapshot}.",
+            nombreTabla, nombreSnapshot);
+
+        return Content(
+            "No fue posible consultar la tabla: " + ex.Message);
+    }
+}
 
 public async Task<IActionResult> Crecimiento(
     int id,
     string? nombreBaseDatos)
 {
+            if (!await PuedeVerInstanciaAsync(id))
+                return NotFound("No se encontró la instancia o no tienes permiso para consultarla.");
+
+
     var servidor = await _context.InstanciasServidor
         .AsNoTracking()
         .FirstOrDefaultAsync(s => s.IdInstancia == id);
@@ -480,6 +816,10 @@ private SqlConnection CrearConexionServidor(InstanciaServidor servidor)
 [HttpGet]
 public async Task<IActionResult> Copiar(int id)
 {
+            if (!await PuedeAdministrarInstanciaAsync(id))
+                return Forbid();
+
+
     var servidor = await _context.InstanciasServidor
         .AsNoTracking()
         .FirstOrDefaultAsync(s => s.IdInstancia == id);
@@ -534,6 +874,10 @@ public async Task<IActionResult> Copiar(int id)
 [ValidateAntiForgeryToken]
 public async Task<IActionResult> Copiar(CopiaBaseDatosViewModel modelo)
 {
+            if (!await PuedeAdministrarInstanciaAsync(modelo.IdInstancia))
+                return Forbid();
+
+
     var servidor = await _context.InstanciasServidor
         .AsNoTracking()
         .FirstOrDefaultAsync(s => s.IdInstancia == modelo.IdInstancia);
@@ -839,6 +1183,10 @@ private async Task CargarBasesDisponibles(
 [HttpGet]
 public async Task<IActionResult> Snapshot(int id)
 {
+           if (!await PuedeAdministrarInstanciaAsync(id))
+    return Forbid();
+
+
     var servidor = await _context.InstanciasServidor
         .AsNoTracking()
         .FirstOrDefaultAsync(s => s.IdInstancia == id);
@@ -875,6 +1223,10 @@ public async Task<IActionResult> Snapshot(int id)
 public async Task<IActionResult> CrearSnapshot(
     SnapshotBaseDatosViewModel modelo)
 {
+            if (!await PuedeAdministrarInstanciaAsync(modelo.IdInstancia))
+                return Forbid();
+
+
     var servidor = await _context.InstanciasServidor
         .AsNoTracking()
         .FirstOrDefaultAsync(s => s.IdInstancia == modelo.IdInstancia);
@@ -1102,6 +1454,10 @@ public async Task<IActionResult> EliminarSnapshot(
     int idInstancia,
     string nombreSnapshot)
 {
+            if (!await PuedeAdministrarInstanciaAsync(idInstancia))
+                return Forbid();
+
+
     var servidor = await _context.InstanciasServidor
         .AsNoTracking()
         .FirstOrDefaultAsync(s => s.IdInstancia == idInstancia);
@@ -1265,6 +1621,10 @@ public async Task<IActionResult> MoverArchivos(
     int id,
     string? nombreBaseDatos)
 {
+    // Solo administradores o usuarios con permiso de administración.
+    if (!await PuedeAdministrarInstanciaAsync(id))
+        return Forbid();
+
     var servidor = await _context.InstanciasServidor
         .AsNoTracking()
         .FirstOrDefaultAsync(s => s.IdInstancia == id);
@@ -1458,6 +1818,10 @@ public async Task<IActionResult> PrepararMovimiento(
     int idInstancia,
     string nombreBaseDatos)
 {
+            if (!await PuedeAdministrarInstanciaAsync(idInstancia))
+                return Forbid();
+
+
     var servidor = await _context.InstanciasServidor
         .AsNoTracking()
         .FirstOrDefaultAsync(s => s.IdInstancia == idInstancia);
@@ -1776,6 +2140,10 @@ public async Task<IActionResult> CompletarMovimiento(
     int idInstancia,
     string nombreBaseDatos)
 {
+            if (!await PuedeAdministrarInstanciaAsync(idInstancia))
+                return Forbid();
+
+
     var servidor = await _context.InstanciasServidor
         .AsNoTracking()
         .FirstOrDefaultAsync(s => s.IdInstancia == idInstancia);
@@ -1953,6 +2321,10 @@ const string carpetaDestino = @"C:\SQLData_Nuevo";
         int idInstancia,
         string nombreBaseDatos)
     {
+            if (!await PuedeAdministrarInstanciaAsync(idInstancia))
+                return Forbid();
+
+
         var servidor = await _context.InstanciasServidor
             .AsNoTracking()
             .FirstOrDefaultAsync(s => s.IdInstancia == idInstancia);

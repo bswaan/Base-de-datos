@@ -1,0 +1,1269 @@
+﻿
+@model MAJ_DB.Models.ViewModels.RespaldosIndexViewModel
+
+@{
+    ViewData["Title"] = "Respaldos";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MAJ_DB | Respaldo y recuperaciÃ³n</title>
+
+    <link rel="stylesheet" href="~/css/dashboard.css" />
+    <link rel="stylesheet" href="~/css/servidores.css" />
+
+    <style>
+        .message-success {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            color: #16864A;
+            background: #E8F7EE;
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            transition: opacity 0.35s ease;
+        }
+
+        .message-error {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            color: #D93636;
+            background: #FCECEC;
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            transition: opacity 0.35s ease;
+        }
+
+        .alert-close {
+            background: transparent;
+            border: none;
+            color: inherit;
+            font-size: 20px;
+            font-weight: bold;
+            line-height: 1;
+            cursor: pointer;
+            padding: 0 4px;
+            opacity: 0.75;
+        }
+
+        .alert-close:hover {
+            opacity: 1;
+        }
+
+        .u5-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .u5-tab-btn {
+            padding: 10px 18px;
+            border-radius: 8px;
+            border: 1px solid #C8DDF5;
+            background: #FFFFFF;
+            color: #315B9B;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .u5-tab-btn:hover {
+            background: #E8F4FF;
+        }
+
+        .u5-tab-btn.active {
+            background: #5275FF;
+            color: #FFFFFF;
+            border-color: #5275FF;
+        }
+
+        .u5-instance-bar {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 14px;
+        }
+
+        .u5-instance-bar label {
+            font-weight: 600;
+            color: #315B9B;
+        }
+
+        .u5-grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .u5-form-group {
+            margin-bottom: 14px;
+        }
+
+        .u5-form-group label {
+            display: block;
+            font-size: 13.5px;
+            font-weight: 600;
+            color: #315B9B;
+            margin-bottom: 6px;
+        }
+
+        .u5-control {
+            width: 100%;
+            padding: 9px 12px;
+            border: 1px solid #C8D4DF;
+            border-radius: 7px;
+            font-size: 14px;
+            box-sizing: border-box;
+            background: #FFFFFF;
+        }
+
+        .u5-checks {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-top: 6px;
+        }
+
+        .u5-checks label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 500;
+            color: #333;
+            cursor: pointer;
+            margin-bottom: 0;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .status-ok {
+            color: #16864A;
+            background: #E8F7EE;
+        }
+
+        .status-err {
+            color: #D93636;
+            background: #FCECEC;
+        }
+
+        .status-run {
+            color: #8A6500;
+            background: #FFF4D6;
+        }
+
+        .btn-warning {
+            padding: 10px 16px;
+            border: none;
+            border-radius: 8px;
+            background: #D97706;
+            color: #FFFFFF;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn-warning:hover {
+            opacity: 0.9;
+        }
+
+        .btn-danger-sm {
+            padding: 7px 11px;
+            border: none;
+            border-radius: 7px;
+            background: #D93636;
+            color: #FFFFFF;
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+        }
+
+        .btn-danger-sm:hover {
+            opacity: 0.88;
+        }
+
+        .btn-secondary-sm {
+            padding: 7px 11px;
+            border: 1px solid #C8DDF5;
+            border-radius: 7px;
+            background: #E8F4FF;
+            color: #315B9B;
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+        }
+
+        .btn-secondary-sm:hover {
+            background: #D6EBFF;
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        th, td {
+            vertical-align: middle;
+        }
+
+        .ruta-col {
+            max-width: 240px;
+            word-break: break-all;
+            font-size: 12.5px;
+        }
+
+        .error-detail {
+            font-size: 12px;
+            color: #D93636;
+            margin-top: 5px;
+            max-width: 240px;
+        }
+
+        .u5-help {
+            font-size: 13.5px;
+            color: #555;
+            margin-bottom: 14px;
+        }
+
+        @@media (max-width: 600px) {
+            .u5-grid-2 {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <main class="dashboard">
+
+        <aside class="sidebar">
+
+            <div class="sidebar-logo">
+                <img src="~/images/logo.png"
+                     alt="Logo MAJ_DB"
+                     class="logo-img" />
+                <h2>MAJ_DB</h2>
+            </div>
+
+            <nav class="sidebar-menu">
+                <a href="/Home/Index">Panel principal</a>
+                <a href="/Servidores/Index">Servidores</a>
+                <a href="/BasesDatos/Index/@(Model.IdInstanciaSeleccionada ?? 1)">Bases de datos</a>
+                <a href="/Consultas/Index">Consultas</a>
+                <a href="/Respaldos" class="active">Respaldos</a>
+                <a href="/Monitoreo">Monitoreo</a>
+                <a href="/Errores">Errores y alertas</a>
+                <a href="/Analisis">GrÃ¡ficas y trazas</a>
+
+                @if (User.IsInRole("Administrador"))
+                {
+                    <a href="/Usuarios">Usuarios</a>
+                }
+
+                <a href="#">ConfiguraciÃ³n</a>
+            </nav>
+
+        </aside>
+
+        <section class="main-content">
+
+            <header class="topbar">
+                <h1>Respaldos</h1>
+
+                <div class="user-info">
+                    @await Component.InvokeAsync("Notificaciones")
+                    <span>@User.Identity?.Name</span>
+
+                    <form asp-controller="Account"
+                          asp-action="Logout"
+                          method="post">
+
+                        @Html.AntiForgeryToken()
+
+                        <button type="submit">Cerrar sesiÃ³n</button>
+                    </form>
+                </div>
+            </header>
+
+            <section class="servers-welcome">
+                <div>
+                    <h2>Respaldo y recuperaciÃ³n (Backup &amp; Recovery)</h2>
+
+                    <p>
+                        Ejecuta respaldos completos, diferenciales o de log,
+                        restaura bases de datos y audita cada operaciÃ³n.
+                    </p>
+                </div>
+            </section>
+
+            @if (TempData["Mensaje"] != null)
+            {
+                <div class="message-success u5-flash-msg" role="alert">
+                    <span>@TempData["Mensaje"]</span>
+
+                    <button type="button"
+                            class="alert-close"
+                            aria-label="Cerrar"
+                            onclick="cerrarMensajesEstado()">
+                        &times;
+                    </button>
+                </div>
+            }
+
+            @if (TempData["Error"] != null)
+            {
+                <div class="message-error u5-flash-msg" role="alert">
+                    <span>@TempData["Error"]</span>
+
+                    <button type="button"
+                            class="alert-close"
+                            aria-label="Cerrar"
+                            onclick="cerrarMensajesEstado()">
+                        &times;
+                    </button>
+                </div>
+            }
+
+            <!-- SELECTOR DE INSTANCIA -->
+
+            <section class="servers-section" style="margin-bottom: 20px;">
+
+                <form method="get"
+                      asp-action="Index"
+                      class="u5-instance-bar">
+
+                    <input type="hidden"
+                           name="tab"
+                           value="@Model.TabActiva" />
+
+                    <label for="selectInstancia">
+                        Instancia SQL Server:
+                    </label>
+
+                    <select id="selectInstancia"
+                            name="idInstancia"
+                            class="u5-control"
+                            style="max-width: 340px;"
+                            onchange="this.form.submit()">
+
+                        @if (!Model.InstanciasDisponibles.Any())
+                        {
+                            <option value="">
+                                No hay instancias activas registradas
+                            </option>
+                        }
+                        else
+                        {
+                            foreach (var inst in Model.InstanciasDisponibles)
+                            {
+                                <option value="@inst.IdInstancia"
+                                        selected="@(inst.IdInstancia == Model.IdInstanciaSeleccionada)">
+                                    @inst.Alias (@inst.Servidor)
+                                </option>
+                            }
+                        }
+
+                    </select>
+
+                    <span style="font-size: 13.5px; color: #555;">
+                        Bases en lÃ­nea detectadas:
+                        <strong>@Model.BasesDisponibles.Count</strong>
+                    </span>
+
+                </form>
+
+            </section>
+
+            <!-- PESTAÃ‘AS -->
+
+            <div class="u5-tabs">
+
+                <button type="button"
+                        class="u5-tab-btn @(Model.TabActiva == "activas" ? "active" : "")"
+                        onclick="cambiarTab('activas', this)">
+
+                    Operaciones activas (@Model.OperacionesActivas.Count)
+
+                </button>
+
+                <button type="button"
+                        class="u5-tab-btn @(Model.TabActiva == "historial" ? "active" : "")"
+                        onclick="cambiarTab('historial', this)">
+
+                    Historial y auditorÃ­a (@Model.HistorialOperaciones.Count)
+
+                </button>
+
+                <button type="button"
+                        class="u5-tab-btn @(Model.TabActiva == "insight" ? "active" : "")"
+                        onclick="cambiarTab('insight', this)">
+
+                    Insight e indicadores
+
+                </button>
+
+            </div>
+
+            <!-- ================================================= -->
+            <!-- TAB 1: OPERACIONES ACTIVAS -->
+            <!-- ================================================= -->
+
+            <div id="tab-activas"
+                 class="u5-tab-panel"
+                 style="display:@(Model.TabActiva == "activas" ? "block" : "none");">
+
+                <section class="servers-section">
+
+                    <h2>Operaciones en ejecuciÃ³n o pendientes</h2>
+
+                    @if (!Model.OperacionesActivas.Any())
+                    {
+                        <div class="empty-state">
+
+                            <h3>Sin operaciones en curso</h3>
+
+                            <p>
+                                No hay operaciones de respaldo, restauraciÃ³n
+                                o limpieza ejecutÃ¡ndose en este momento.
+                            </p>
+
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="table-container">
+
+                            <table>
+
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>OperaciÃ³n</th>
+                                        <th>Instancia</th>
+                                        <th>Base de datos</th>
+                                        <th>Solicitante</th>
+                                        <th>Fecha inicio</th>
+                                        <th>Estado</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody>
+
+                                    @foreach (var op in Model.OperacionesActivas)
+                                    {
+                                        <tr>
+
+                                            <td>#@op.IdOperacion</td>
+
+                                            <td>
+                                                @op.TipoOperacion
+                                                (@op.TipoRespaldo)
+                                            </td>
+
+                                            <td>@op.AliasInstancia</td>
+
+                                            <td>
+                                                <strong>@op.BaseDatos</strong>
+                                            </td>
+
+                                            <td>@op.UsuarioSolicitante</td>
+
+                                            <td>
+                                                @op.FechaInicio.ToString("dd/MM/yyyy HH:mm:ss")
+                                            </td>
+
+                                            <td>
+                                                <span class="status-badge status-run">
+                                                    @op.Estado
+                                                </span>
+                                            </td>
+
+                                        </tr>
+                                    }
+
+                                </tbody>
+
+                            </table>
+
+                        </div>
+                    }
+
+                </section>
+
+                <div class="u5-grid-2">
+
+                    <!-- FORMULARIO DE RESPALDO -->
+
+                    <section class="servers-section">
+
+                        <h2>Nuevo respaldo (Backup)</h2>
+
+                        <form asp-action="CrearRespaldo" method="post">
+
+                            @Html.AntiForgeryToken()
+
+                            <input type="hidden"
+                                   name="IdInstancia"
+                                   value="@(Model.IdInstanciaSeleccionada ?? 0)" />
+
+                            <div class="u5-form-group">
+
+                                <label>Base de datos:</label>
+
+                                <select name="BaseDatos"
+                                        class="u5-control"
+                                        required>
+
+                                    @if (!Model.BasesDisponibles.Any())
+                                    {
+                                        <option value="">
+                                            Sin bases de datos disponibles
+                                        </option>
+                                    }
+                                    else
+                                    {
+                                        foreach (var bd in Model.BasesDisponibles)
+                                        {
+                                            <option value="@bd.Nombre">
+                                                @bd.Nombre
+                                                (Modelo: @bd.ModeloRecuperacion)
+                                            </option>
+                                        }
+                                    }
+
+                                </select>
+
+                            </div>
+
+                            <div class="u5-form-group">
+
+                                <label>Tipo de respaldo:</label>
+
+                                <select name="TipoRespaldo" class="u5-control">
+
+                                    <option value="Completo">
+                                        Completo (Full Backup)
+                                    </option>
+
+                                    <option value="Diferencial">
+                                        Diferencial (Differential Backup)
+                                    </option>
+
+                                    <option value="Log">
+                                        Log de transacciones (Transaction Log)
+                                    </option>
+
+                                </select>
+
+                            </div>
+
+                            <div class="u5-form-group">
+
+                                <label>Destino de almacenamiento:</label>
+
+                                <select name="TipoDestino"
+                                        id="tipoDestinoSelect"
+                                        class="u5-control"
+                                        onchange="actualizarPlaceholderRuta()">
+
+                                    <option value="Local">
+                                        Almacenamiento Local (Servidor SQL)
+                                    </option>
+
+                                    <option value="Remoto">
+                                        Almacenamiento Remoto (Ruta UNC)
+                                    </option>
+
+                                </select>
+
+                            </div>
+
+                            <div class="u5-form-group">
+
+                                <label>
+                                    Carpeta destino (opcional en Local;
+                                    obligatoria en Remoto):
+                                </label>
+
+                                <input type="text"
+                                       name="RutaPersonalizada"
+                                       id="rutaPersonalizadaInput"
+                                       class="u5-control"
+                                       placeholder="Dejar vacÃ­o para usar la carpeta predeterminada de SQL Server" />
+
+                            </div>
+
+                            <div class="u5-form-group">
+
+                                <label>Opciones de respaldo:</label>
+
+                                <div class="u5-checks">
+
+                                    <label>
+                                        <input type="checkbox"
+                                               name="UsarCompresion"
+                                               value="true" />
+                                        CompresiÃ³n
+                                    </label>
+
+                                    <label>
+                                        <input type="checkbox"
+                                               name="TruncarLog"
+                                               value="true" />
+                                        Respaldo de log
+                                    </label>
+
+                                    <label>
+                                        <input type="checkbox"
+                                               name="CopyOnly"
+                                               value="true" />
+                                        Copy Only
+                                    </label>
+
+                                    <label>
+                                        <input type="checkbox"
+                                               name="UsarCifrado"
+                                               id="chkCifrado"
+                                               value="true"
+                                               onchange="toggleCertificado()" />
+                                        Cifrado
+                                    </label>
+
+                                </div>
+
+                            </div>
+
+                            <div class="u5-form-group"
+                                 id="grupoCertificado"
+                                 style="display:none;">
+
+                                <label>
+                                    Nombre del certificado de servidor (en master):
+                                </label>
+
+                                <input type="text"
+                                       name="NombreCertificadoCifrado"
+                                       class="u5-control"
+                                       placeholder="Ej. CertRespaldoMAJ" />
+
+                            </div>
+
+                            <button type="submit" class="btn-primary">
+                                Ejecutar respaldo
+                            </button>
+
+                        </form>
+
+                    </section>
+
+                    <!-- FORMULARIO DE RESTAURACIÃ“N -->
+
+                    <section class="servers-section">
+
+                        <h2>Restaurar base de datos (Restore)</h2>
+
+                        <p class="u5-help">
+                            Escribe la ruta de un archivo de respaldo completo
+                            (.bak) o presiona Cargar en Restore desde el historial.
+                            Para pruebas seguras, indica un nombre alternativo
+                            de destino.
+                        </p>
+
+                        <form asp-action="Restaurar"
+                              method="post"
+                              onsubmit="return confirmarRestauracion();">
+
+                            @Html.AntiForgeryToken()
+
+                            <input type="hidden"
+                                   name="idInstancia"
+                                   id="restoreInstanciaInput"
+                                   value="@(Model.IdInstanciaSeleccionada ?? 0)" />
+
+                            <div class="u5-form-group">
+
+                                <label>
+                                    Ruta completa del archivo de respaldo (.bak):
+                                </label>
+
+                                <input type="text"
+                                       name="rutaArchivo"
+                                       id="restoreRutaInput"
+                                       class="u5-control"
+                                       required
+                                       placeholder="Ej. C:\SQLBackups\Base_COMPLETO.bak" />
+
+                            </div>
+
+                            <div class="u5-form-group">
+
+                                <label>
+                                    Nombre de la base de datos destino:
+                                </label>
+
+                                <input type="text"
+                                       name="baseDestino"
+                                       id="restoreBaseInput"
+                                       class="u5-control"
+                                       required
+                                       placeholder="Ej. HospitalPrueba_U4_Copia" />
+
+                            </div>
+
+                            <div class="u5-form-group">
+
+                                <label style="color: #D93636; display: flex; align-items: center; gap: 8px; cursor: pointer;">
+
+                                    <input type="checkbox"
+                                           name="confirmarRestauracion"
+                                           value="true"
+                                           required />
+
+                                    Confirmo explÃ­citamente ejecutar esta operaciÃ³n
+                                    de restauraciÃ³n.
+
+                                </label>
+
+                            </div>
+
+                            <button type="submit" class="btn-warning">
+                                Ejecutar restauraciÃ³n
+                            </button>
+
+                        </form>
+
+                    </section>
+
+                </div>
+
+            </div>
+
+            <!-- ================================================= -->
+            <!-- TAB 2: HISTORIAL -->
+            <!-- ================================================= -->
+
+            <div id="tab-historial"
+                 class="u5-tab-panel"
+                 style="display:@(Model.TabActiva == "historial" ? "block" : "none");">
+
+                <section class="servers-section">
+
+                    <h2>BitÃ¡cora de auditorÃ­a y limpieza de respaldos antiguos</h2>
+
+                    @if (!Model.HistorialOperaciones.Any())
+                    {
+                        <div class="empty-state">
+
+                            <h3>Sin registros en el historial</h3>
+
+                            <p>
+                                AÃºn no se han ejecutado operaciones de respaldo,
+                                restauraciÃ³n o limpieza.
+                            </p>
+
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="table-container">
+
+                            <table>
+
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Fecha / Hora</th>
+                                        <th>Solicitante</th>
+                                        <th>OperaciÃ³n</th>
+                                        <th>Instancia / Base</th>
+                                        <th>Destino y opciones</th>
+                                        <th>Archivo</th>
+                                        <th>Estado / Error</th>
+                                        <th>Acciones</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody>
+
+                                    @foreach (var item in Model.HistorialOperaciones)
+                                    {
+                                        <tr>
+
+                                            <td>#@item.IdOperacion</td>
+
+                                            <td>
+
+                                                @item.FechaInicio.ToString("dd/MM/yyyy HH:mm")
+
+                                                @if (item.TamanoMB.HasValue)
+                                                {
+                                                    <div style="font-size: 12px; color: #666;">
+                                                        @item.TamanoMB.Value.ToString("0.00") MB
+                                                    </div>
+                                                }
+
+                                            </td>
+
+                                            <td>
+                                                <strong>@item.UsuarioSolicitante</strong>
+                                            </td>
+
+                                            <td>
+
+                                                @item.TipoOperacion
+
+                                                @if (!string.IsNullOrWhiteSpace(item.TipoRespaldo))
+                                                {
+                                                    <div style="font-size: 12px; color: #555;">
+                                                        (@item.TipoRespaldo)
+                                                    </div>
+                                                }
+
+                                            </td>
+
+                                            <td>
+                                                @item.AliasInstancia
+                                                <br />
+                                                <strong>@item.BaseDatos</strong>
+                                            </td>
+
+                                            <td>
+
+                                                <strong>@item.TipoDestino</strong>
+
+                                                <div style="font-size: 12px; color: #666;">
+                                                    @item.OpcionesAplicadas
+                                                </div>
+
+                                            </td>
+
+                                            <td class="ruta-col">
+                                                @item.RutaArchivo
+                                            </td>
+
+                                            <td>
+
+                                                @if (item.Estado == "Exitoso")
+                                                {
+                                                    <span class="status-badge status-ok">
+                                                        Exitoso
+                                                    </span>
+                                                }
+                                                else if (item.Estado == "Fallido")
+                                                {
+                                                    <span class="status-badge status-err">
+                                                        Fallido
+                                                    </span>
+
+                                                    @if (!string.IsNullOrWhiteSpace(item.DetalleError))
+                                                    {
+                                                        <div class="error-detail">
+                                                            @item.DetalleError
+                                                        </div>
+                                                    }
+                                                }
+                                                else
+                                                {
+                                                    <span class="status-badge status-run">
+                                                        @item.Estado
+                                                    </span>
+                                                }
+
+                                            </td>
+
+                                            <td>
+
+                                                @if (item.TipoOperacion == "Respaldo"
+                                                    && item.Estado == "Exitoso")
+                                                {
+                                                    <div style="display: flex; flex-direction: column; gap: 6px; min-width: 135px;">
+
+                                                        @* Solo se permite cargar archivos .bak en el formulario de restauraciÃ³n. *@
+
+                                                        @if (System.IO.Path.GetExtension(item.RutaArchivo)
+                                                            .Equals(".bak", StringComparison.OrdinalIgnoreCase))
+                                                        {
+                                                            <button type="button"
+                                                                    class="btn-secondary-sm"
+                                                                    data-ruta="@item.RutaArchivo"
+                                                                    data-base="@(item.BaseDatos)_Copia"
+                                                                    data-instancia="@item.IdInstancia"
+                                                                    onclick="prepararRestoreDesdeBoton(this)">
+
+                                                                Cargar en Restore
+
+                                                            </button>
+                                                        }
+
+                                                        @* La limpieza siempre identifica el respaldo por su ID. *@
+
+                                                        <form asp-action="Limpiar"
+                                                              method="post"
+                                                              style="margin: 0;"
+                                                              onsubmit="return confirm('CONFIRMACIÃ“N DESTRUCTIVA: Se eliminarÃ¡ fÃ­sicamente Ãºnicamente el archivo de respaldo seleccionado. Â¿Deseas continuar?');">
+
+                                                            @Html.AntiForgeryToken()
+
+                                                            <input type="hidden"
+                                                                   name="idOperacion"
+                                                                   value="@item.IdOperacion" />
+
+                                                            <input type="hidden"
+                                                                   name="idInstancia"
+                                                                   value="@item.IdInstancia" />
+
+                                                            <button type="submit"
+                                                                    class="btn-danger-sm">
+
+                                                                Limpiar archivo
+
+                                                            </button>
+
+                                                        </form>
+
+                                                    </div>
+                                                }
+                                                else
+                                                {
+                                                    <span style="color: #888; font-size: 13px;">
+                                                        â€”
+                                                    </span>
+                                                }
+
+                                            </td>
+
+                                        </tr>
+                                    }
+
+                                </tbody>
+
+                            </table>
+
+                        </div>
+                    }
+
+                </section>
+
+            </div>
+
+            <!-- ================================================= -->
+            <!-- TAB 3: INDICADORES -->
+            <!-- ================================================= -->
+
+            <div id="tab-insight"
+                 class="u5-tab-panel"
+                 style="display:@(Model.TabActiva == "insight" ? "block" : "none");">
+
+                <section class="servers-summary">
+
+                    <div class="summary-card">
+                        <span>Operaciones totales</span>
+                        <strong>@Model.TotalOperaciones</strong>
+                    </div>
+
+                    <div class="summary-card">
+                        <span>Tasa de Ã©xito</span>
+                        <strong style="color: #16864A;">
+                            @Model.TasaExitoPorcentaje%
+                        </strong>
+                    </div>
+
+                    <div class="summary-card">
+                        <span>Volumen respaldado</span>
+                        <strong>
+                            @Model.EspacioTotalRespaldadoMB.ToString("0.00") MB
+                        </strong>
+                    </div>
+
+                    <div class="summary-card">
+                        <span>Operaciones fallidas</span>
+                        <strong style="color: #D93636;">
+                            @Model.TotalFallidas
+                        </strong>
+                    </div>
+
+                </section>
+
+                <div class="u5-grid-2">
+
+                    <section class="servers-section">
+
+                        <h2>DistribuciÃ³n por tipo de operaciÃ³n exitosa</h2>
+
+                        <div class="table-container">
+
+                            <table>
+
+                                <tbody>
+
+                                    <tr>
+                                        <td>Respaldos completados</td>
+                                        <td>
+                                            <strong>@Model.TotalRespaldosExitosos</strong>
+                                        </td>
+                                    </tr>
+
+                                    <tr>
+                                        <td>Restauraciones ejecutadas</td>
+                                        <td>
+                                            <strong>@Model.TotalRestauracionesExitosas</strong>
+                                        </td>
+                                    </tr>
+
+                                    <tr>
+                                        <td>Limpiezas de respaldos antiguos</td>
+                                        <td>
+                                            <strong>@Model.TotalLimpiezasExitosas</strong>
+                                        </td>
+                                    </tr>
+
+                                    <tr>
+                                        <td>Ãšltimo respaldo exitoso</td>
+                                        <td>
+                                            <strong>
+                                                @(Model.UltimoRespaldoExitoso?.ToString("dd/MM/yyyy HH:mm:ss")
+                                                  ?? "Sin registros")
+                                            </strong>
+                                        </td>
+                                    </tr>
+
+                                </tbody>
+
+                            </table>
+
+                        </div>
+
+                    </section>
+
+                    <section class="servers-section">
+
+                        <h2>Respaldos exitosos por estrategia</h2>
+
+                        <div class="table-container">
+
+                            <table>
+
+                                <tbody>
+
+                                    <tr>
+                                        <td>Completo (Full)</td>
+                                        <td>
+                                            <strong>@Model.RespaldosCompletos</strong>
+                                        </td>
+                                    </tr>
+
+                                    <tr>
+                                        <td>Diferencial (Differential)</td>
+                                        <td>
+                                            <strong>@Model.RespaldosDiferenciales</strong>
+                                        </td>
+                                    </tr>
+
+                                    <tr>
+                                        <td>Log de transacciones (Log)</td>
+                                        <td>
+                                            <strong>@Model.RespaldosLog</strong>
+                                        </td>
+                                    </tr>
+
+                                </tbody>
+
+                            </table>
+
+                        </div>
+
+                    </section>
+
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <script src="/js/paginas-recientes.js"></script>
+
+    <script>
+
+        // =====================================================
+        // MENSAJES
+        // =====================================================
+
+        function cerrarMensajesEstado() {
+
+            document.querySelectorAll('.u5-flash-msg').forEach(el => {
+
+                el.style.opacity = '0';
+
+                setTimeout(() => {
+                    el.style.display = 'none';
+                }, 350);
+
+            });
+
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+
+            const mensajes =
+                document.querySelectorAll('.u5-flash-msg');
+
+            if (mensajes.length > 0) {
+                setTimeout(cerrarMensajesEstado, 6000);
+            }
+
+            actualizarPlaceholderRuta();
+
+            toggleCertificado();
+
+        });
+
+        // =====================================================
+        // CAMBIO DE PESTAÃ‘AS
+        // =====================================================
+
+        function cambiarTab(nombre, boton) {
+
+            cerrarMensajesEstado();
+
+            document.querySelectorAll('.u5-tab-panel')
+                .forEach(p => p.style.display = 'none');
+
+            document.querySelectorAll('.u5-tab-btn')
+                .forEach(b => b.classList.remove('active'));
+
+            const panel = document.getElementById('tab-' + nombre);
+
+            if (panel) {
+                panel.style.display = 'block';
+            }
+
+            boton.classList.add('active');
+
+        }
+
+        // =====================================================
+        // DESTINO DEL RESPALDO
+        // =====================================================
+
+        function actualizarPlaceholderRuta() {
+
+            const tipo =
+                document.getElementById('tipoDestinoSelect').value;
+
+            const input =
+                document.getElementById('rutaPersonalizadaInput');
+
+            if (tipo === 'Remoto') {
+
+                input.placeholder =
+                    'Obligatorio: \\\\SERVIDOR\\CarpetaCompartida';
+
+                input.required = true;
+
+            } else {
+
+                input.placeholder =
+                    'Dejar vacÃ­o para usar la carpeta predeterminada de SQL Server';
+
+                input.required = false;
+
+            }
+
+        }
+
+        // =====================================================
+        // CERTIFICADO DE CIFRADO
+        // =====================================================
+
+        function toggleCertificado() {
+
+            const chk =
+                document.getElementById('chkCifrado').checked;
+
+            document.getElementById('grupoCertificado').style.display =
+                chk ? 'block' : 'none';
+
+        }
+
+        // =====================================================
+        // PREPARAR RESTAURACIÃ“N DESDE EL HISTORIAL
+        // =====================================================
+
+        function prepararRestoreDesdeBoton(boton) {
+
+            const ruta = boton.dataset.ruta;
+            const base = boton.dataset.base;
+            const instancia = boton.dataset.instancia;
+
+            document.getElementById('restoreRutaInput').value = ruta;
+
+            document.getElementById('restoreBaseInput').value = base;
+
+            // Importante: usar la instancia del respaldo seleccionado.
+            document.getElementById('restoreInstanciaInput').value =
+                instancia;
+
+            const btnActivas =
+                document.querySelectorAll('.u5-tab-btn')[0];
+
+            cambiarTab('activas', btnActivas);
+
+            document.getElementById('restoreBaseInput').focus();
+
+        }
+
+        // =====================================================
+        // CONFIRMACIÃ“N DE RESTAURACIÃ“N
+        // =====================================================
+
+        function confirmarRestauracion() {
+
+            const ruta =
+                document.getElementById('restoreRutaInput').value.trim();
+
+            const extension =
+                ruta.substring(ruta.lastIndexOf('.')).toLowerCase();
+
+            if (extension !== '.bak') {
+
+                alert(
+                    'Solo se permite restaurar archivos .bak desde este formulario.'
+                );
+
+                return false;
+
+            }
+
+            return confirm(
+                'ADVERTENCIA: La restauraciÃ³n sobrescribirÃ¡ la base de datos destino si ya existe. Â¿Confirmas que deseas continuar?'
+            );
+
+        }
+
+    </script>
+
+</body>
+</html>
+

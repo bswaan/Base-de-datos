@@ -1,4 +1,5 @@
-﻿@model IEnumerable<MAJ_DB.Models.ViewModels.ServidorListadoViewModel>
+﻿
+@model IEnumerable<MAJ_DB.Models.ViewModels.ServidorListadoViewModel>
 
 @{
     ViewData["Title"] = "Servidores";
@@ -10,10 +11,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MAJ_DB | Servidores</title>
+    <title>MAJDB | Servidores</title>
 
-    <link rel="stylesheet" href="~/css/dashboard.css" />
-    <link rel="stylesheet" href="~/css/servidores.css" />
+<link rel="stylesheet"
+      href="~/css/dashboard.css"
+      asp-append-version="true" />
+
+<link rel="stylesheet"
+      href="~/css/servidores.css"
+      asp-append-version="true" />
+
+<link rel="icon" type="image/png" href="~/images/logo.png" asp-append-version="true" />
+
 
     <style>
         .server-tags {
@@ -152,34 +161,16 @@
         .monitoring-button:hover {
             opacity: 0.85;
         }
-        .user-details {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-}
 
-.user-name {
-    font-weight: 600;
-    color: #172554;
-}
-
-.user-role {
-    padding: 3px 10px;
-    border-radius: 20px;
-    font-size: 11px;
-    font-weight: 700;
-}
-
-.user-role.admin {
-    background: #e0e7ff;
-    color: #4338ca;
-}
-
-.user-role.usuario {
-    background: #dcfce7;
-    color: #15803d;
-}
+        .readonly-label {
+            display: inline-block;
+            color: #777;
+            background: #F0F0F0;
+            border-radius: 7px;
+            padding: 7px 10px;
+            font-size: 12px;
+            white-space: nowrap;
+        }
     </style>
 </head>
 
@@ -190,31 +181,63 @@
         <aside class="sidebar">
 
             <div class="sidebar-logo">
-                <img src="~/images/maj-db-logo.jpeg"
+                <img src="~/images/logo.png"
                      alt="Logo MAJ_DB"
                      class="logo-img" />
-                <h2>MAJ_DB</h2>
+                <h2>MAJDB</h2>
             </div>
 
-          
 <nav class="sidebar-menu">
-    <a href="/Home/Index">Panel principal</a>
-    <a href="/Servidores/Index" class="active">Servidores</a>
-    <a href="/BasesDatos/Index">Bases de datos</a>
-    <a href="/Consultas/Index">Consultas</a>
-    <a href="/Respaldos/Index">Respaldos</a>
-    <a href="/Monitoreo/Index">Monitoreo</a>
-    <a href="/Errores/Index">Errores y alertas</a>
-    <a href="/Analisis/Index">Gráficas y trazas</a>
+
+    <a asp-controller="Home" asp-action="Inicio">
+        Panel principal
+    </a>
+
+    <a asp-controller="Servidores" asp-action="Index"
+       class="active">
+        Servidores
+    </a>
+
+    <a asp-controller="BasesDatos" asp-action="Index">
+        Bases de datos
+    </a>
+
+    <a asp-controller="Consultas" asp-action="Index">
+        Consultas
+    </a>
+
+    <a asp-controller="Respaldos" asp-action="Index">
+        Respaldos
+    </a>
+
+    <a asp-controller="Monitoreo" asp-action="Index">
+        Monitoreo
+    </a>
+
+    <a asp-controller="Errores" asp-action="Index">
+        Errores y alertas
+    </a>
+
+    <a asp-controller="Analisis" asp-action="Index">
+        Gráficas y trazas
+    </a>
 
     @if (User.IsInRole("Administrador"))
     {
-        <a href="/Usuarios/Index">Usuarios</a>
+        <a asp-controller="Usuarios" asp-action="Index">
+            Usuarios
+        </a>
     }
 
-    <a href="#">Configuración</a>
-</nav>
+    <a asp-controller="Usuarios" asp-action="Bitacora">
+        Bitácora
+    </a>
 
+    <a asp-controller="Configuracion" asp-action="Index">
+        Configuración
+    </a>
+
+</nav>
 
         </aside>
 
@@ -224,10 +247,14 @@
                 <h1>Servidores</h1>
 
             <div class="user-info">
+
     @await Component.InvokeAsync("Notificaciones")
 
     <div class="user-details">
-        <span class="user-name">@User.Identity?.Name</span>
+
+        <span class="user-name">
+            @User.Identity?.Name
+        </span>
 
         @if (User.IsInRole("Administrador"))
         {
@@ -237,13 +264,19 @@
         {
             <span class="user-role usuario">Usuario</span>
         }
+
     </div>
 
     <form asp-controller="Account"
           asp-action="Logout"
           method="post">
+
+        @Html.AntiForgeryToken()
+
         <button type="submit">Cerrar sesión</button>
+
     </form>
+
 </div>
             </header>
 
@@ -256,9 +289,12 @@
                     </p>
                 </div>
 
-                <a href="/Servidores/Crear" class="btn-primary">
-                    + Registrar servidor
-                </a>
+                @if (User.IsInRole("Administrador"))
+                {
+                    <a href="/Servidores/Crear" class="btn-primary">
+                        + Registrar servidor
+                    </a>
+                }
             </section>
 
             @if (TempData["Mensaje"] != null)
@@ -301,14 +337,24 @@
                 @if (!Model.Any())
                 {
                     <div class="empty-state">
-                        <h3>No hay servidores registrados</h3>
+                        <h3>No hay servidores disponibles</h3>
                         <p>
-                            Comienza agregando tu primera instancia
-                            de SQL Server.
+                            @if (User.IsInRole("Administrador"))
+                            {
+                                <text>Comienza agregando tu primera instancia de SQL Server.</text>
+                            }
+                            else
+                            {
+                                <text>No tienes instancias asignadas para consultar.</text>
+                            }
                         </p>
-                        <a href="/Servidores/Crear" class="btn-primary">
-                            Registrar primera instancia
-                        </a>
+
+                        @if (User.IsInRole("Administrador"))
+                        {
+                            <a href="/Servidores/Crear" class="btn-primary">
+                                Registrar primera instancia
+                            </a>
+                        }
                     </div>
                 }
                 else
@@ -407,32 +453,41 @@
                                         </td>
 
                                         <td>
-                                            <form asp-controller="Servidores"
-                                                  asp-action="CambiarMonitoreo"
-                                                  method="post">
+                                            @if (servidor.PuedeAdministrar)
+                                            {
+                                                <form asp-controller="Servidores"
+                                                      asp-action="CambiarMonitoreo"
+                                                      method="post">
 
-                                                @Html.AntiForgeryToken()
+                                                    @Html.AntiForgeryToken()
 
-                                                <input type="hidden"
-                                                       name="id"
-                                                       value="@servidor.Instancia.IdInstancia" />
+                                                    <input type="hidden"
+                                                           name="id"
+                                                           value="@servidor.Instancia.IdInstancia" />
 
-                                                @if (servidor.Instancia.MonitoreoHabilitado)
-                                                {
-                                                    <button type="submit"
-                                                            class="monitoring-button monitoring-button-disable">
-                                                        Deshabilitar monitoreo
-                                                    </button>
-                                                }
-                                                else
-                                                {
-                                                    <button type="submit"
-                                                            class="monitoring-button monitoring-button-enable">
-                                                        Habilitar monitoreo
-                                                    </button>
-                                                }
+                                                    @if (servidor.Instancia.MonitoreoHabilitado)
+                                                    {
+                                                        <button type="submit"
+                                                                class="monitoring-button monitoring-button-disable">
+                                                            Deshabilitar monitoreo
+                                                        </button>
+                                                    }
+                                                    else
+                                                    {
+                                                        <button type="submit"
+                                                                class="monitoring-button monitoring-button-enable">
+                                                            Habilitar monitoreo
+                                                        </button>
+                                                    }
 
-                                            </form>
+                                                </form>
+                                            }
+                                            else
+                                            {
+                                                <span class="readonly-label">
+                                                    Solo lectura
+                                                </span>
+                                            }
                                         </td>
 
                                         <td>
@@ -460,28 +515,37 @@
                                         </td>
 
                                         <td>
-                                            <form asp-controller="Servidores"
-                                                  asp-action="EditarEtiquetas"
-                                                  method="post"
-                                                  class="edit-tags-form">
+                                            @if (servidor.PuedeAdministrar)
+                                            {
+                                                <form asp-controller="Servidores"
+                                                      asp-action="EditarEtiquetas"
+                                                      method="post"
+                                                      class="edit-tags-form">
 
-                                                @Html.AntiForgeryToken()
+                                                    @Html.AntiForgeryToken()
 
-                                                <input type="hidden"
-                                                       name="id"
-                                                       value="@servidor.Instancia.IdInstancia" />
+                                                    <input type="hidden"
+                                                           name="id"
+                                                           value="@servidor.Instancia.IdInstancia" />
 
-                                                <input type="text"
-                                                       name="etiquetas"
-                                                       value="@servidor.Instancia.Etiquetas"
-                                                       maxlength="300"
-                                                       placeholder="Ej. Desarrollo, Pruebas" />
+                                                    <input type="text"
+                                                           name="etiquetas"
+                                                           value="@servidor.Instancia.Etiquetas"
+                                                           maxlength="300"
+                                                           placeholder="Ej. Desarrollo, Pruebas" />
 
-                                                <button type="submit">
-                                                    Guardar etiquetas
-                                                </button>
+                                                    <button type="submit">
+                                                        Guardar etiquetas
+                                                    </button>
 
-                                            </form>
+                                                </form>
+                                            }
+                                            else
+                                            {
+                                                <span class="readonly-label">
+                                                    Solo lectura
+                                                </span>
+                                            }
                                         </td>
 
                                         <td>

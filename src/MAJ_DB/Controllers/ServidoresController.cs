@@ -1,3 +1,4 @@
+
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
@@ -7,6 +8,7 @@ using MAJ_DB.Models.Data;
 using MAJ_DB.ViewModels;
 using MAJ_DB.Models.ViewModels;
 using Microsoft.Data.SqlClient;
+using System.Security.Claims;
 
 namespace MAJ_DB.Controllers
 {
@@ -26,13 +28,63 @@ namespace MAJ_DB.Controllers
                 "MAJ_DB.CredencialesServidor.v1");
         }
 
+        // Comprueba si el usuario puede administrar una instancia.
+        private async Task<bool> PuedeAdministrarInstanciaAsync(int idInstancia)
+        {
+            if (User.IsInRole("Administrador"))
+                return true;
+
+            var idUsuarioTexto = User.FindFirstValue(
+                ClaimTypes.NameIdentifier);
+
+            if (!int.TryParse(idUsuarioTexto, out int idUsuario))
+                return false;
+
+            return await _context.PermisosInstancia.AnyAsync(p =>
+                p.IdUsuario == idUsuario &&
+                p.IdInstancia == idInstancia &&
+                p.PuedeAdministrar &&
+                (p.FechaExpiracion == null ||
+                 p.FechaExpiracion > DateTime.UtcNow));
+        }
+
         // Listado de instancias registradas.
         public async Task<IActionResult> Index()
         {
-            var instancias = await _context.InstanciasServidor
-                .AsNoTracking()
-                .OrderBy(i => i.Alias)
-                .ToListAsync();
+            List<InstanciaServidor> instancias;
+
+            if (User.IsInRole("Administrador"))
+            {
+                instancias = await _context.InstanciasServidor
+                    .AsNoTracking()
+                    .OrderBy(i => i.Alias)
+                    .ToListAsync();
+            }
+            else
+            {
+                var idUsuarioTexto = User.FindFirstValue(
+                    ClaimTypes.NameIdentifier);
+
+                if (!int.TryParse(idUsuarioTexto, out int idUsuario))
+                    return Forbid();
+
+                var idsPermitidos = await _context.PermisosInstancia
+                    .AsNoTracking()
+                    .Where(p =>
+                        p.IdUsuario == idUsuario &&
+                        (p.PuedeVer || p.PuedeAdministrar) &&
+                        (p.FechaExpiracion == null ||
+                         p.FechaExpiracion > DateTime.UtcNow))
+                    .Select(p => p.IdInstancia)
+                    .Distinct()
+                    .ToListAsync();
+
+                instancias = await _context.InstanciasServidor
+                    .AsNoTracking()
+                    .Where(i => idsPermitidos.Contains(i.IdInstancia))
+                    .OrderBy(i => i.Alias)
+                    .ToListAsync();
+            }
 
             var listado = new List<ServidorListadoViewModel>();
 
@@ -40,7 +92,9 @@ namespace MAJ_DB.Controllers
             {
                 var servidor = new ServidorListadoViewModel
                 {
-                    Instancia = instancia
+                    Instancia = instancia,
+                    PuedeAdministrar = await PuedeAdministrarInstanciaAsync(
+                        instancia.IdInstancia)
                 };
 
                 var historial = await _context.HistorialMonitoreo
@@ -100,7 +154,8 @@ namespace MAJ_DB.Controllers
                     }
                     else if (instancia.TipoAutenticacion == "SQL")
                     {
-                        if (string.IsNullOrWhiteSpace(instancia.PasswordCifrado))
+                        if (string.IsNullOrWhiteSpace(
+                            instancia.PasswordCifrado))
                         {
                             throw new InvalidOperationException(
                                 "No hay credenciales registradas.");
@@ -174,6 +229,7 @@ namespace MAJ_DB.Controllers
 
         // Mostrar formulario de registro.
         [HttpGet]
+        [Authorize(Roles = "Administrador")]
         public IActionResult Crear()
         {
             return View(new CrearServidorViewModel());
@@ -181,6 +237,7 @@ namespace MAJ_DB.Controllers
 
         // Probar conexión con un servidor SQL.
         [HttpPost]
+        [Authorize(Roles = "Administrador")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> ProbarConexion(
             CrearServidorViewModel modelo)
@@ -274,6 +331,7 @@ namespace MAJ_DB.Controllers
 
         // Guardar nueva instancia.
         [HttpPost]
+        [Authorize(Roles = "Administrador")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Crear(
             CrearServidorViewModel modelo)
@@ -428,6 +486,9 @@ namespace MAJ_DB.Controllers
             int id,
             string etiquetas)
         {
+            if (!await PuedeAdministrarInstanciaAsync(id))
+                return Forbid();
+
             if (etiquetas == null || etiquetas.Length > 300)
             {
                 TempData["Error"] =
@@ -459,6 +520,9 @@ namespace MAJ_DB.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> CambiarMonitoreo(int id)
         {
+            if (!await PuedeAdministrarInstanciaAsync(id))
+                return Forbid();
+
             var servidor = await _context.InstanciasServidor
                 .FirstOrDefaultAsync(s => s.IdInstancia == id);
 
@@ -467,7 +531,8 @@ namespace MAJ_DB.Controllers
                 return NotFound();
             }
 
-            servidor.MonitoreoHabilitado = !servidor.MonitoreoHabilitado;
+            servidor.MonitoreoHabilitado =
+                !servidor.MonitoreoHabilitado;
 
             await _context.SaveChangesAsync();
 

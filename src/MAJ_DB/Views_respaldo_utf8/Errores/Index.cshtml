@@ -1,0 +1,58 @@
+﻿@model List<MAJ_DB.Models.ErrorSevero>
+@{
+    ViewData["Title"] = "Errores y alertas";
+    Layout = "_U6Layout";
+    var instancias = (List<MAJ_DB.Models.InstanciaServidor>)ViewBag.Instancias;
+    int? elegida = ViewBag.IdInstancia;
+}
+
+<section class="u6-card">
+    <h3>Capturar errores de una instancia</h3>
+    <form asp-action="Capturar" method="post">
+        <select name="idInstancia">
+            @foreach (var i in instancias)
+            {
+                <option value="@i.IdInstancia" selected="@(elegida == i.IdInstancia)">@i.Alias</option>
+            }
+        </select>
+        <button type="submit">Capturar</button>
+    </form>
+    <p>Notificaciones no leÃ­das: @ViewBag.NoLeidas</p>
+    <form asp-action="MarcarLeidas" method="post">
+        <button type="submit">Marcar como leÃ­das</button>
+    </form>
+</section>
+
+<section class="u6-card">
+    <form method="get" asp-action="Index">
+        <input name="busqueda" value="@ViewBag.Busqueda" placeholder="Mensaje, origen o nÃºmero de error" />
+        <select name="idInstancia">
+            <option value="">Todas las instancias</option>
+            @foreach (var i in instancias)
+            {
+                <option value="@i.IdInstancia" selected="@(elegida == i.IdInstancia)">@i.Alias</option>
+            }
+        </select>
+        <button type="submit">Buscar</button>
+    </form>
+    <table class="u6-table">
+        <tr><th>Fecha</th><th>Instancia</th><th>Origen</th><th>NÃºmero</th><th>Severidad</th><th>Base</th><th>Mensaje</th></tr>
+        @foreach (var e in Model)
+        {
+            <tr>
+                <td>@DateTime.SpecifyKind(e.FechaError, DateTimeKind.Utc).ToLocalTime().ToString("dd/MM/yyyy HH:mm:ss")</td>
+                <td>@instancias.FirstOrDefault(i => i.IdInstancia == e.IdInstancia)?.Alias</td>
+                <td>@e.Origen</td>
+                <td>@e.NumeroError</td>
+                <td>@e.Severidad</td>
+                <td>@e.NombreBaseDatos</td>
+                <td>@e.Mensaje</td>
+            </tr>
+        }
+    </table>
+    @if (!Model.Any())
+    {
+        <p>No hay errores registrados con estos filtros.</p>
+    }
+</section>
+

@@ -31,7 +31,16 @@ public class HomeController : Controller
 
         _healthScoreService = healthScoreService;
     }
+[AllowAnonymous]
+public IActionResult Inicio()
+{
+    if (User.Identity?.IsAuthenticated == true)
+    {
+        return RedirectToAction(nameof(Index));
+    }
 
+    return View();
+}
     public async Task<IActionResult> Index()
     {
         var servidores = await _context.InstanciasServidor

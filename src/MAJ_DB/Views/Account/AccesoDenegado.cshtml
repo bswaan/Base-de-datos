@@ -1,0 +1,66 @@
+
+@{
+    ViewData["Title"] = "Acceso denegado";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MAJDB | Acceso denegado</title>
+    <link rel="icon" type="image/png" href="~/images/logo.png" asp-append-version="true" />
+
+    <link rel="stylesheet" href="~/css/dashboard.css" />
+</head>
+<body>
+
+    <main style="
+        min-height:100vh;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        padding:20px;
+        background:#E8F4FF;">
+
+        <section style="
+            background:white;
+            max-width:520px;
+            width:100%;
+            padding:45px 30px;
+            border-radius:20px;
+            text-align:center;
+            box-shadow:0 8px 30px rgba(0,0,0,.08);">
+
+            <h1 style="color:#D93636;">
+                Acceso denegado
+            </h1>
+
+            <h2>No tienes permisos para acceder</h2>
+
+            <p style="color:#64748b;line-height:1.7;">
+                Tu cuenta no cuenta con los permisos necesarios
+                para realizar esta operación.
+                Contacta al administrador si necesitas acceso.
+            </p>
+
+            <a href="/Home/Inicio"
+               style="
+                   display:inline-block;
+                   margin-top:20px;
+                   padding:13px 24px;
+                   background:#5275FF;
+                   color:white;
+                   text-decoration:none;
+                   border-radius:9px;
+                   font-weight:bold;">
+                Volver al panel principal
+            </a>
+
+        </section>
+
+    </main>
+
+</body>
+</html>

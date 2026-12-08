@@ -1,0 +1,162 @@
+
+@{
+    ViewData["Title"] = "Snapshot no disponible";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>MAJDB | Snapshot no disponible</title>
+
+    <link rel="stylesheet"
+          href="~/css/dashboard.css"
+          asp-append-version="true" />
+              <link rel="icon" type="image/png" href="~/images/logo.png" asp-append-version="true" />
+
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: #EAF4FF;
+            font-family: Arial, sans-serif;
+            color: #263653;
+        }
+
+        .main-content {
+            width: 100%;
+            min-height: 100vh;
+            padding: 35px 45px;
+        }
+
+        .topbar {
+            padding-bottom: 25px;
+            border-bottom: 1px solid #d1dce8;
+        }
+
+        .topbar h1 {
+            margin: 0;
+            font-size: 30px;
+        }
+
+        .error-container {
+            min-height: 70vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 30px;
+        }
+
+        .error-card {
+            width: 100%;
+            max-width: 710px;
+            padding: 55px 45px;
+            text-align: center;
+            background: white;
+            border-radius: 18px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+        }
+
+        .error-icon {
+            font-size: 58px;
+            margin-bottom: 20px;
+        }
+
+        .error-card h2 {
+            color: #263653;
+            font-size: 28px;
+            margin-bottom: 20px;
+        }
+
+        .error-card p {
+            color: #64748b;
+            font-size: 19px;
+            line-height: 1.7;
+            margin: 0;
+        }
+
+        .btn-volver {
+            display: inline-block;
+            margin-top: 35px;
+            padding: 14px 28px;
+            border-radius: 9px;
+            background: #4f6ef7;
+            color: white;
+            text-decoration: none;
+            font-size: 16px;
+            transition: background 0.2s;
+        }
+
+        .btn-volver:hover {
+            background: #3d59d9;
+        }
+
+        @@media (max-width: 600px) {
+            .main-content {
+                padding: 20px;
+            }
+
+            .error-card {
+                padding: 35px 20px;
+            }
+
+            .topbar h1 {
+                font-size: 24px;
+            }
+
+            .error-card h2 {
+                font-size: 23px;
+            }
+
+            .error-card p {
+                font-size: 16px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <h1>Snapshot no disponible</h1>
+        </header>
+
+        <section class="error-container">
+
+            <div class="error-card">
+
+                <div class="error-icon">⚠️</div>
+
+                <h2>Snapshot no disponible</h2>
+
+                <p>
+                    Este snapshot que intentas buscar no está disponible.
+                    Verifica el nombre o comprueba que todavía exista
+                    en la instancia seleccionada.
+                </p>
+
+                <a asp-controller="BasesDatos"
+                   asp-action="Index"
+                   asp-route-id="@ViewBag.IdInstancia"
+                   class="btn-volver">
+                    ← Volver a bases de datos
+                </a>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</body>
+</html>
