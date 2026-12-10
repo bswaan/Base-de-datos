@@ -22,9 +22,16 @@ namespace MAJ_DB.Models
         [StringLength(255)]
         public string PasswordHash { get; set; } = string.Empty;
 
-       [Column("Fecha_Registro")]
-public DateTime FechaRegistro { get; set; }
+        [Column("Fecha_Registro")]
+        public DateTime FechaRegistro { get; set; }
 
         public bool Activo { get; set; }
+
+        // Token temporal para recuperar la contraseña.
+        [StringLength(255)]
+        public string? TokenRecuperacion { get; set; }
+
+        // Fecha y hora en que vence el token.
+        public DateTime? TokenExpiracion { get; set; }
     }
 }

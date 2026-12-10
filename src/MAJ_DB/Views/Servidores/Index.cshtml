@@ -1,0 +1,591 @@
+﻿
+@model IEnumerable<MAJ_DB.Models.ViewModels.ServidorListadoViewModel>
+
+@{
+    ViewData["Title"] = "Servidores";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MAJDB | Servidores</title>
+
+<link rel="stylesheet"
+      href="~/css/dashboard.css"
+      asp-append-version="true" />
+
+<link rel="stylesheet"
+      href="~/css/servidores.css"
+      asp-append-version="true" />
+
+<link rel="icon" type="image/png" href="~/images/logo.png" asp-append-version="true" />
+
+
+    <style>
+        .server-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            min-width: 150px;
+        }
+
+        .server-tag {
+            display: inline-block;
+            background: #E8F4FF;
+            color: #315B9B;
+            border: 1px solid #C8DDF5;
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .no-tags {
+            color: #888;
+            font-size: 13px;
+            font-style: italic;
+        }
+
+        .edit-tags-form {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            min-width: 190px;
+        }
+
+        .edit-tags-form input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #C8D4DF;
+            border-radius: 7px;
+            box-sizing: border-box;
+        }
+
+        .edit-tags-form button {
+            padding: 8px 12px;
+            border: none;
+            border-radius: 7px;
+            background: #5275FF;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .edit-tags-form button:hover {
+            background: #3E60E5;
+        }
+
+        .message-success {
+            color: #16864A;
+            background: #E8F7EE;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        .message-error {
+            color: #D93636;
+            background: #FCECEC;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        .monitoring-status {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .monitoring-connected {
+            color: #16864A;
+            background: #E8F7EE;
+        }
+
+        .monitoring-disconnected {
+            color: #D93636;
+            background: #FCECEC;
+        }
+
+        .monitoring-unknown {
+            color: #8A6500;
+            background: #FFF4D6;
+        }
+
+        .health-score {
+            font-weight: bold;
+            color: #315B9B;
+            white-space: nowrap;
+        }
+
+        .server-details {
+            min-width: 130px;
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        table {
+            min-width: 1650px;
+        }
+
+        th, td {
+            vertical-align: middle;
+        }
+
+        .monitoring-button {
+            padding: 8px 12px;
+            border: none;
+            border-radius: 7px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .monitoring-button-disable {
+            background: #D93636;
+        }
+
+        .monitoring-button-enable {
+            background: #16864A;
+        }
+
+        .monitoring-button:hover {
+            opacity: 0.85;
+        }
+
+        .readonly-label {
+            display: inline-block;
+            color: #777;
+            background: #F0F0F0;
+            border-radius: 7px;
+            padding: 7px 10px;
+            font-size: 12px;
+            white-space: nowrap;
+        }
+    </style>
+</head>
+
+<body>
+
+    <main class="dashboard">
+
+        <aside class="sidebar">
+
+            <div class="sidebar-logo">
+                <img src="~/images/logo.png"
+                     alt="Logo MAJ_DB"
+                     class="logo-img" />
+                <h2>MAJDB</h2>
+            </div>
+
+<nav class="sidebar-menu">
+
+    <a asp-controller="Home" asp-action="Inicio">
+        Panel principal
+    </a>
+
+    <a asp-controller="Servidores" asp-action="Index"
+       class="active">
+        Servidores
+    </a>
+
+    <a asp-controller="BasesDatos" asp-action="Index">
+        Bases de datos
+    </a>
+
+    <a asp-controller="Consultas" asp-action="Index">
+        Consultas
+    </a>
+
+    <a asp-controller="Respaldos" asp-action="Index">
+        Respaldos
+    </a>
+
+    <a asp-controller="Monitoreo" asp-action="Index">
+        Monitoreo
+    </a>
+
+    <a asp-controller="Errores" asp-action="Index">
+        Errores y alertas
+    </a>
+
+    <a asp-controller="Analisis" asp-action="Index">
+        Gráficas y trazas
+    </a>
+
+    @if (User.IsInRole("Administrador"))
+    {
+        <a asp-controller="Usuarios" asp-action="Index">
+            Usuarios
+        </a>
+    }
+
+    <a asp-controller="Usuarios" asp-action="Bitacora">
+        Bitácora
+    </a>
+
+    <a asp-controller="Configuracion" asp-action="Index">
+        Configuración
+    </a>
+
+</nav>
+
+        </aside>
+
+        <section class="main-content">
+
+            <header class="topbar">
+                <h1>Servidores</h1>
+
+            <div class="user-info">
+
+    @await Component.InvokeAsync("Notificaciones")
+
+    <div class="user-details">
+
+        <span class="user-name">
+            @User.Identity?.Name
+        </span>
+
+        @if (User.IsInRole("Administrador"))
+        {
+            <span class="user-role admin">Administrador</span>
+        }
+        else
+        {
+            <span class="user-role usuario">Usuario</span>
+        }
+
+    </div>
+
+    <form asp-controller="Account"
+          asp-action="Logout"
+          method="post">
+
+        @Html.AntiForgeryToken()
+
+        <button type="submit">Cerrar sesión</button>
+
+    </form>
+
+</div>
+            </header>
+
+            <section class="servers-welcome">
+                <div>
+                    <h2>Administración de servidores</h2>
+                    <p>
+                        Registra, consulta y administra tus instancias
+                        de SQL Server.
+                    </p>
+                </div>
+
+                @if (User.IsInRole("Administrador"))
+                {
+                    <a href="/Servidores/Crear" class="btn-primary">
+                        + Registrar servidor
+                    </a>
+                }
+            </section>
+
+            @if (TempData["Mensaje"] != null)
+            {
+                <div class="message-success">
+                    @TempData["Mensaje"]
+                </div>
+            }
+
+            @if (TempData["Error"] != null)
+            {
+                <div class="message-error">
+                    @TempData["Error"]
+                </div>
+            }
+
+            <section class="servers-summary">
+
+                <div class="summary-card">
+                    <span>Total de servidores</span>
+                    <strong>@Model.Count()</strong>
+                </div>
+
+                <div class="summary-card">
+                    <span>Habilitados</span>
+                    <strong>@Model.Count(s => s.Instancia.Activa)</strong>
+                </div>
+
+                <div class="summary-card">
+                    <span>Deshabilitados</span>
+                    <strong>@Model.Count(s => !s.Instancia.Activa)</strong>
+                </div>
+
+            </section>
+
+            <section class="servers-section">
+
+                <h2>Instancias registradas</h2>
+
+                @if (!Model.Any())
+                {
+                    <div class="empty-state">
+                        <h3>No hay servidores disponibles</h3>
+                        <p>
+                            @if (User.IsInRole("Administrador"))
+                            {
+                                <text>Comienza agregando tu primera instancia de SQL Server.</text>
+                            }
+                            else
+                            {
+                                <text>No tienes instancias asignadas para consultar.</text>
+                            }
+                        </p>
+
+                        @if (User.IsInRole("Administrador"))
+                        {
+                            <a href="/Servidores/Crear" class="btn-primary">
+                                Registrar primera instancia
+                            </a>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="table-container">
+
+                        <table>
+
+                            <thead>
+                                <tr>
+                                    <th>Alias</th>
+                                    <th>Servidor</th>
+                                    <th>Puerto</th>
+                                    <th>Plataforma</th>
+                                    <th>Versión</th>
+                                    <th>Edición</th>
+                                    <th>Bases de datos</th>
+                                    <th>Health Score</th>
+                                    <th>Último chequeo</th>
+                                    <th>Monitoreo</th>
+                                    <th>Control de monitoreo</th>
+                                    <th>Etiquetas</th>
+                                    <th>Editar etiquetas</th>
+                                    <th>Estado</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+
+                                @foreach (var servidor in Model)
+                                {
+                                    <tr>
+
+                                        <td>
+                                            @servidor.Instancia.Alias
+                                        </td>
+
+                                        <td>
+                                            @servidor.Instancia.Servidor
+                                        </td>
+
+                                        <td>
+                                            @servidor.Instancia.Puerto
+                                        </td>
+
+                                        <td>
+                                            @servidor.Instancia.Plataforma
+                                        </td>
+
+                                        <td class="server-details">
+                                            @servidor.VersionMotor
+                                        </td>
+
+                                        <td class="server-details">
+                                            @servidor.EdicionMotor
+                                        </td>
+
+                                        <td>
+                                            @servidor.NumeroBasesDatos
+                                        </td>
+
+                                        <td>
+                                            <span class="health-score">
+                                                @(servidor.HealthScore.HasValue
+                                                    ? servidor.HealthScore.Value.ToString("0.00") + " / 100"
+                                                    : "Sin datos")
+                                            </span>
+                                        </td>
+
+                                        <td>
+                                            @(servidor.UltimoChequeo.HasValue
+                                                ? servidor.UltimoChequeo.Value.ToString("dd/MM/yyyy HH:mm")
+                                                : "Sin registro")
+                                        </td>
+
+                                        <td>
+                                            @if (servidor.EstadoMonitoreo == "Conectado")
+                                            {
+                                                <span class="monitoring-status monitoring-connected">
+                                                    Conectado
+                                                </span>
+                                            }
+                                            else if (servidor.EstadoMonitoreo == "Desconectado")
+                                            {
+                                                <span class="monitoring-status monitoring-disconnected">
+                                                    Desconectado
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <span class="monitoring-status monitoring-unknown">
+                                                    @servidor.EstadoMonitoreo
+                                                </span>
+                                            }
+                                        </td>
+
+                                        <td>
+                                            @if (servidor.PuedeAdministrar)
+                                            {
+                                                <form asp-controller="Servidores"
+                                                      asp-action="CambiarMonitoreo"
+                                                      method="post">
+
+                                                    @Html.AntiForgeryToken()
+
+                                                    <input type="hidden"
+                                                           name="id"
+                                                           value="@servidor.Instancia.IdInstancia" />
+
+                                                    @if (servidor.Instancia.MonitoreoHabilitado)
+                                                    {
+                                                        <button type="submit"
+                                                                class="monitoring-button monitoring-button-disable">
+                                                            Deshabilitar monitoreo
+                                                        </button>
+                                                    }
+                                                    else
+                                                    {
+                                                        <button type="submit"
+                                                                class="monitoring-button monitoring-button-enable">
+                                                            Habilitar monitoreo
+                                                        </button>
+                                                    }
+
+                                                </form>
+                                            }
+                                            else
+                                            {
+                                                <span class="readonly-label">
+                                                    Solo lectura
+                                                </span>
+                                            }
+                                        </td>
+
+                                        <td>
+                                            <div class="server-tags">
+
+                                                @if (!string.IsNullOrWhiteSpace(servidor.Instancia.Etiquetas))
+                                                {
+                                                    @foreach (var etiqueta in servidor.Instancia.Etiquetas.Split(
+                                                        ',',
+                                                        StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                                                    {
+                                                        <span class="server-tag">
+                                                            @etiqueta
+                                                        </span>
+                                                    }
+                                                }
+                                                else
+                                                {
+                                                    <span class="no-tags">
+                                                        Sin etiquetas
+                                                    </span>
+                                                }
+
+                                            </div>
+                                        </td>
+
+                                        <td>
+                                            @if (servidor.PuedeAdministrar)
+                                            {
+                                                <form asp-controller="Servidores"
+                                                      asp-action="EditarEtiquetas"
+                                                      method="post"
+                                                      class="edit-tags-form">
+
+                                                    @Html.AntiForgeryToken()
+
+                                                    <input type="hidden"
+                                                           name="id"
+                                                           value="@servidor.Instancia.IdInstancia" />
+
+                                                    <input type="text"
+                                                           name="etiquetas"
+                                                           value="@servidor.Instancia.Etiquetas"
+                                                           maxlength="300"
+                                                           placeholder="Ej. Desarrollo, Pruebas" />
+
+                                                    <button type="submit">
+                                                        Guardar etiquetas
+                                                    </button>
+
+                                                </form>
+                                            }
+                                            else
+                                            {
+                                                <span class="readonly-label">
+                                                    Solo lectura
+                                                </span>
+                                            }
+                                        </td>
+
+                                        <td>
+                                            @if (servidor.Instancia.Activa)
+                                            {
+                                                <span class="server-active">
+                                                    Habilitado
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <span class="server-inactive">
+                                                    Deshabilitado
+                                                </span>
+                                            }
+                                        </td>
+
+                                        <td>
+                                            <a href="/BasesDatos/Index/@servidor.Instancia.IdInstancia"
+                                               class="btn-primary">
+                                                Ver bases de datos
+                                            </a>
+                                        </td>
+
+                                    </tr>
+                                }
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+                }
+
+            </section>
+
+        </section>
+    </main>
+
+    <script src="/js/paginas-recientes.js"></script>
+
+</body>
+</html>

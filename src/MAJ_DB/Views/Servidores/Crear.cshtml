@@ -1,0 +1,688 @@
+﻿
+@model MAJ_DB.ViewModels.CrearServidorViewModel
+
+@{
+    ViewData["Title"] = "Registrar servidor";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MAJDB | Registrar servidor</title>
+
+<link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
+<link rel="icon" type="image/png" href="~/images/logo.png" asp-append-version="true" />    <link rel="stylesheet" href="~/css/servidores.css" />
+
+    <style>
+        .crear-servidor {
+            max-width: 1050px;
+            margin: 30px auto;
+        }
+
+        .form-intro {
+            margin-bottom: 24px;
+        }
+
+        .form-intro h2 {
+            margin-bottom: 8px;
+            color: #172554;
+            font-size: 25px;
+        }
+
+        .form-intro p {
+            color: #64748b;
+            font-size: 15px;
+        }
+
+        .form-card {
+            background: #ffffff;
+            border: 1px solid #d6e0ed;
+            border-radius: 16px;
+            padding: 32px;
+            box-shadow: 0 4px 15px rgba(30, 64, 175, 0.05);
+        }
+
+        .form-section {
+            margin-bottom: 30px;
+        }
+
+        .form-section:last-of-type {
+            margin-bottom: 0;
+        }
+
+        .section-heading {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 22px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .section-number {
+            width: 34px;
+            height: 34px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            border-radius: 10px;
+            background: #eef2ff;
+            color: #5275ff;
+            font-weight: 700;
+        }
+
+        .section-heading h3 {
+            margin: 0;
+            color: #172554;
+            font-size: 18px;
+        }
+
+        .section-heading p {
+            margin: 4px 0 0;
+            color: #64748b;
+            font-size: 13px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            min-width: 0;
+        }
+
+        .form-group.full-width {
+            grid-column: 1 / -1;
+        }
+
+        .form-group label {
+            color: #334155;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .form-control {
+            width: 100%;
+            min-height: 46px;
+            box-sizing: border-box;
+            padding: 11px 13px;
+            border: 1px solid #cbd5e1;
+            border-radius: 9px;
+            background: #ffffff;
+            color: #1e293b;
+            font-size: 14px;
+            outline: none;
+            transition: border-color .2s, box-shadow .2s;
+        }
+
+        .form-control:focus {
+            border-color: #5275ff;
+            box-shadow: 0 0 0 3px rgba(82, 117, 255, .13);
+        }
+
+        textarea.form-control {
+            min-height: 90px;
+            resize: vertical;
+        }
+
+        .field-hint {
+            color: #64748b;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        .field-validation-error,
+        .text-danger {
+            color: #dc2626;
+            font-size: 13px;
+        }
+
+        .validation-summary-errors {
+            margin-bottom: 22px;
+            padding: 14px 18px;
+            border: 1px solid #fecaca;
+            border-radius: 9px;
+            background: #fef2f2;
+            color: #b91c1c;
+        }
+
+        .validation-summary-valid {
+            display: none;
+        }
+
+        .checkbox-panel {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px 28px;
+            padding: 18px;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            background: #f8fafc;
+        }
+
+        .checkbox-option {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            color: #334155;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .checkbox-option input {
+            width: 17px;
+            height: 17px;
+            accent-color: #5275ff;
+        }
+
+        .form-actions {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 30px;
+            padding-top: 24px;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .form-actions button,
+        .form-actions a {
+            min-height: 44px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 11px 20px;
+            border-radius: 9px;
+            font-size: 14px;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            transition: .2s;
+        }
+
+        .btn-test {
+            background: #eef2ff;
+            border: 1px solid #c7d2fe;
+            color: #405edb;
+        }
+
+        .btn-test:hover {
+            background: #e0e7ff;
+        }
+
+        .btn-save {
+            background: #5275ff;
+            border: 1px solid #5275ff;
+            color: white;
+        }
+
+        .btn-save:hover {
+            background: #405edb;
+        }
+
+        .btn-cancel {
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            color: #475569;
+        }
+
+        .btn-cancel:hover {
+            background: #f1f5f9;
+        }
+
+        .form-actions button:disabled {
+            opacity: .65;
+            cursor: wait;
+        }
+
+        .connection-result {
+            display: none;
+            margin-top: 20px;
+            padding: 14px 16px;
+            border-radius: 9px;
+            font-size: 14px;
+        }
+
+        .connection-result.visible {
+            display: block;
+        }
+
+        .connection-result.success {
+            color: #166534;
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+        }
+
+        .connection-result.error {
+            color: #b91c1c;
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+        }
+
+        .credentials-fields {
+            display: contents;
+        }
+
+        @@media (max-width: 700px) {
+            .crear-servidor {
+                margin: 18px 0;
+            }
+
+            .form-card {
+                padding: 20px;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .form-group.full-width {
+                grid-column: auto;
+            }
+
+            .form-actions {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .form-actions button,
+            .form-actions a {
+                width: 100%;
+                box-sizing: border-box;
+            }
+            .user-details {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+}
+
+.user-name {
+    font-weight: 600;
+    color: #172554;
+}
+
+.user-role {
+    padding: 3px 9px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.user-role.admin {
+    background: #e0e7ff;
+    color: #4338ca;
+}
+
+.user-role.usuario {
+    background: #dcfce7;
+    color: #15803d;
+}
+        }
+    </style>
+</head>
+
+<body>
+    <main class="dashboard">
+
+        <aside class="sidebar">
+            <div class="sidebar-logo">
+                <img src="~/images/logo.png"
+                     alt="Logo MAJ_DB"
+                     class="logo-img" />
+                <h2>MAJDB</h2>
+            </div>
+
+            <nav class="sidebar-menu">
+                <a href="/Home/Index">Panel principal</a>
+                <a href="/Servidores/Index" class="active">Servidores</a>
+                <a href="#">Bases de datos</a>
+                <a href="#">Consultas</a>
+                <a href="/Respaldos">Respaldos</a>
+                <a href="/Monitoreo">Monitoreo</a>
+                <a href="/Errores">Errores y alertas</a>
+                <a href="/Analisis">Gráficas y trazas</a>
+
+                @if (User.IsInRole("Administrador"))
+                {
+                    <a href="/Usuarios">Usuarios</a>
+                }
+
+                <a href="/Configuracion">Configuración</a>
+            </nav>
+        </aside>
+
+        <section class="main-content">
+
+            <header class="topbar">
+                <h1>Registrar servidor</h1>
+
+               <div class="user-info">
+    @await Component.InvokeAsync("Notificaciones")
+
+    <div class="user-details">
+        <span class="user-name">@User.Identity?.Name</span>
+
+        @if (User.IsInRole("Administrador"))
+        {
+            <span class="user-role admin">Administrador</span>
+        }
+        else
+        {
+            <span class="user-role usuario">Usuario</span>
+        }
+    </div>
+
+    <form asp-controller="Account"
+          asp-action="Logout"
+          method="post">
+        <button type="submit">Cerrar sesión</button>
+    </form>
+</div>
+            </header>
+
+            <section class="crear-servidor">
+
+                <div class="form-intro">
+                    <h2>Nueva instancia</h2>
+                    <p>
+                        Registra una instancia de SQL Server para
+                        administrarla y monitorear su rendimiento desde MAJDB.
+                    </p>
+                </div>
+
+                <div class="form-card">
+
+                    <form asp-controller="Servidores"
+                          asp-action="Crear"
+                          method="post">
+
+                        @Html.AntiForgeryToken()
+
+                        <div asp-validation-summary="All"
+                             class="text-danger"></div>
+
+                        <!-- SECCIÓN 1 -->
+                        <section class="form-section">
+
+                            <div class="section-heading">
+                                <span class="section-number">1</span>
+                                <div>
+                                    <h3>Información del servidor</h3>
+                                    <p>Datos generales de la instancia que deseas registrar.</p>
+                                </div>
+                            </div>
+
+                            <div class="form-grid">
+
+                                <div class="form-group">
+                                    <label asp-for="Alias">Nombre o alias</label>
+                                    <input asp-for="Alias"
+                                           class="form-control"
+                                           placeholder="Ej. Servidor principal" />
+                                    <span asp-validation-for="Alias"
+                                          class="text-danger"></span>
+                                </div>
+
+                                <div class="form-group">
+                                    <label asp-for="Plataforma">Plataforma</label>
+                                    <select asp-for="Plataforma"
+                                            class="form-control">
+                                        <option value="SQL Server">SQL Server</option>
+                                    </select>
+                                    <span asp-validation-for="Plataforma"
+                                          class="text-danger"></span>
+                                </div>
+
+                                <div class="form-group">
+                                    <label asp-for="Servidor">Servidor o dirección IP</label>
+                                    <input asp-for="Servidor"
+                                           class="form-control"
+                                           placeholder="Ej. localhost o 192.168.1.10" />
+                                    <span asp-validation-for="Servidor"
+                                          class="text-danger"></span>
+                                </div>
+
+                                <div class="form-group">
+                                    <label asp-for="Puerto">Puerto</label>
+                                    <input asp-for="Puerto"
+                                           type="number"
+                                           class="form-control"
+                                           placeholder="1433" />
+                                    <span asp-validation-for="Puerto"
+                                          class="text-danger"></span>
+                                </div>
+
+                            </div>
+                        </section>
+
+                        <!-- SECCIÓN 2 -->
+                        <section class="form-section">
+
+                            <div class="section-heading">
+                                <span class="section-number">2</span>
+                                <div>
+                                    <h3>Autenticación y seguridad</h3>
+                                    <p>Configura cómo se establecerá la conexión.</p>
+                                </div>
+                            </div>
+
+                            <div class="form-grid">
+
+                                <div class="form-group full-width">
+                                    <label asp-for="TipoAutenticacion">
+                                        Tipo de autenticación
+                                    </label>
+
+                                    <select asp-for="TipoAutenticacion"
+                                            class="form-control"
+                                            id="TipoAutenticacion">
+                                        <option value="Windows">
+                                            Autenticación de Windows
+                                        </option>
+                                        <option value="SQL">
+                                            Autenticación de SQL Server
+                                        </option>
+                                    </select>
+                                </div>
+
+                                <div class="form-group credentials-fields">
+                                    <label asp-for="UsuarioConexion">
+                                        Usuario de conexión
+                                    </label>
+
+                                    <input asp-for="UsuarioConexion"
+                                           class="form-control"
+                                           placeholder="Usuario de SQL Server"
+                                           autocomplete="username" />
+                                </div>
+
+                                <div class="form-group credentials-fields">
+                                    <label asp-for="Password">Contraseña</label>
+
+                                    <input asp-for="Password"
+                                           type="password"
+                                           class="form-control"
+                                           autocomplete="new-password"
+                                           placeholder="Contraseña de conexión" />
+                                </div>
+
+                                <div class="form-group full-width">
+                                    <div class="checkbox-panel">
+
+                                        <label class="checkbox-option">
+                                            <input asp-for="Encrypt" />
+                                            Cifrar conexión
+                                        </label>
+
+                                        <label class="checkbox-option">
+                                            <input asp-for="TrustServerCertificate" />
+                                            Confiar en el certificado del servidor
+                                        </label>
+
+                                    </div>
+                                </div>
+
+                            </div>
+                        </section>
+
+                        <!-- SECCIÓN 3 -->
+                        <section class="form-section">
+
+                            <div class="section-heading">
+                                <span class="section-number">3</span>
+                                <div>
+                                    <h3>Clasificación del servidor</h3>
+                                    <p>Agrega etiquetas para identificar y organizar la instancia.</p>
+                                </div>
+                            </div>
+
+                            <div class="form-grid">
+
+                                <div class="form-group full-width">
+                                    <label asp-for="Etiquetas">
+                                        Etiquetas del servidor
+                                    </label>
+
+                                    <textarea asp-for="Etiquetas"
+                                              class="form-control"
+                                              rows="3"
+                                              maxlength="300"
+                                              placeholder="Ej. Producción, Desarrollo, Alta prioridad"></textarea>
+
+                                    <span asp-validation-for="Etiquetas"
+                                          class="text-danger"></span>
+
+                                    <small class="field-hint">
+                                        Separa las etiquetas mediante comas.
+                                        Puedes utilizar hasta 300 caracteres.
+                                    </small>
+                                </div>
+
+                            </div>
+                        </section>
+
+                        <!-- BOTONES -->
+                        <div class="form-actions">
+
+                            <a href="/Servidores/Index"
+                               class="btn-cancel">
+                                Cancelar
+                            </a>
+
+                            <button type="button"
+                                    id="btnProbarConexion"
+                                    class="btn-test">
+                                Probar conexión
+                            </button>
+
+                            <button type="submit"
+                                    class="btn-save">
+                                Registrar servidor
+                            </button>
+
+                        </div>
+
+                        <div id="resultadoConexion"
+                             class="connection-result"
+                             role="status"
+                             aria-live="polite"></div>
+
+                    </form>
+                </div>
+            </section>
+
+        </section>
+    </main>
+
+    <script>
+        // Mostrar u ocultar credenciales según el tipo de autenticación.
+        const tipoAutenticacion =
+            document.getElementById("TipoAutenticacion");
+
+        const camposCredenciales =
+            document.querySelectorAll(".credentials-fields");
+
+        function actualizarAutenticacion() {
+            const usaSQL = tipoAutenticacion.value === "SQL";
+
+            camposCredenciales.forEach(campo => {
+                campo.style.display = usaSQL ? "flex" : "none";
+            });
+        }
+
+        tipoAutenticacion.addEventListener(
+            "change",
+            actualizarAutenticacion
+        );
+
+        actualizarAutenticacion();
+
+        // Probar conexión.
+        document.getElementById("btnProbarConexion")
+            .addEventListener("click", async function () {
+
+                const boton = this;
+                const resultado =
+                    document.getElementById("resultadoConexion");
+
+                const formulario = boton.closest("form");
+                const datosFormulario = new FormData(formulario);
+
+                boton.disabled = true;
+                boton.textContent = "Probando conexión...";
+
+                resultado.textContent = "";
+                resultado.className = "connection-result";
+
+                try {
+                    const respuesta = await fetch(
+                        '@Url.Action("ProbarConexion", "Servidores")',
+                        {
+                            method: "POST",
+                            body: datosFormulario
+                        }
+                    );
+
+                    const datos = await respuesta.json();
+
+                    if (!respuesta.ok) {
+                        throw new Error(
+                            datos.mensaje ||
+                            "No fue posible procesar la solicitud."
+                        );
+                    }
+
+                    resultado.textContent = datos.mensaje;
+
+                    resultado.classList.add("visible");
+                    resultado.classList.add(
+                        datos.exito ? "success" : "error"
+                    );
+
+                } catch (error) {
+                    resultado.textContent =
+                        error.message ||
+                        "Ocurrió un error al probar la conexión.";
+
+                    resultado.classList.add("visible", "error");
+
+                } finally {
+                    boton.disabled = false;
+                    boton.textContent = "Probar conexión";
+                }
+            });
+    </script>
+
+</body>
+</html>

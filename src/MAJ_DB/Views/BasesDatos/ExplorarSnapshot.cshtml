@@ -1,0 +1,154 @@
+
+@model MAJ_DB.Models.ViewModels.ExplorarSnapshotViewModel
+
+@{
+    ViewData["Title"] = "Explorar snapshot";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MAJDB | Explorar snapshot</title>
+   <link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
+    <link rel="icon" type="image/png" href="~/images/logo.png" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/servidores.css" asp-append-version="true" /></head>
+
+<body>
+<main class="dashboard">
+
+    <aside class="sidebar">
+        <div class="sidebar-logo">
+            <img src="~/images/logo.png" alt="Logo MAJ_DB" class="logo-img" />
+            <h2>MAJDB</h2>
+        </div>
+
+        <nav class="sidebar-menu">
+            <a asp-controller="Home" asp-action="Index">Panel principal</a>
+            <a asp-controller="Servidores" asp-action="Index">Servidores</a>
+            <a asp-controller="BasesDatos" asp-action="Index"
+               asp-route-id="@Model.IdInstancia" class="active">
+                Bases de datos
+            </a>
+            <a asp-controller="Consultas" asp-action="Index">Consultas</a>
+            <a asp-controller="Respaldos" asp-action="Index">Respaldos</a>
+            <a asp-controller="Monitoreo" asp-action="Index">Monitoreo</a>
+            <a asp-controller="Errores" asp-action="Index">Errores y alertas</a>
+            <a asp-controller="Analisis" asp-action="Index">Gráficas y trazas</a>
+
+            @if (User.IsInRole("Administrador"))
+            {
+                <a asp-controller="Usuarios" asp-action="Index">Usuarios</a>
+            }
+
+            <a asp-controller="Usuarios" asp-action="Bitacora">Bitácora</a>
+            <a asp-controller="Configuracion" asp-action="Index">Configuración</a>
+        </nav>
+    </aside>
+
+    <section class="main-content">
+
+        <header class="topbar">
+            <h1>Explorar snapshot</h1>
+
+            <div class="user-info">
+                @await Component.InvokeAsync("Notificaciones")
+
+                <div class="user-details">
+                    <span class="user-name">@User.Identity?.Name</span>
+                    <span class="user-role">
+                        @(User.IsInRole("Administrador") ? "Administrador" : "Usuario")
+                    </span>
+                </div>
+
+                <form asp-controller="Account" asp-action="Logout" method="post">
+                    <button type="submit">Cerrar sesión</button>
+                </form>
+            </div>
+        </header>
+
+        <section class="servers-welcome">
+            <div>
+                <h2>@Model.NombreSnapshot</h2>
+                <p>Servidor: @Model.AliasServidor</p>
+                <p>Base de datos original: <strong>@Model.NombreBaseOriginal</strong></p>
+
+                <span class="snapshot-label">Snapshot · Solo lectura</span>
+            </div>
+
+            <a asp-controller="BasesDatos"
+               asp-action="Snapshot"
+               asp-route-id="@Model.IdInstancia"
+               class="btn-primary">
+                Volver a snapshots
+            </a>
+        </section>
+
+        <section class="servers-section">
+            <h2>Tablas disponibles</h2>
+
+            @if (Model.Tablas == null || !Model.Tablas.Any())
+            {
+                <div class="empty-state">
+                    <h3>No se encontraron tablas</h3>
+                    <p>Este snapshot no contiene tablas disponibles para consultar.</p>
+                </div>
+            }
+            else
+            {
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Esquema</th>
+                                <th>Nombre de tabla</th>
+                                <th>Acción</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @foreach (var tabla in Model.Tablas)
+                            {
+                                <tr>
+                                    <td>@tabla.Esquema</td>
+                                    <td><strong>@tabla.NombreTabla</strong></td>
+                                    <td>
+                                        <a asp-controller="BasesDatos"
+                                           asp-action="VerTablaSnapshot"
+                                           asp-route-id="@Model.IdInstancia"
+                                           asp-route-nombreSnapshot="@Model.NombreSnapshot"
+                                           asp-route-esquema="@tabla.Esquema"
+                                           asp-route-nombreTabla="@tabla.NombreTabla"
+                                           class="btn-primary">
+                                            Ver registros
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+
+    </section>
+</main>
+
+<style>
+    .snapshot-label {
+        display: inline-block;
+        margin-top: 10px;
+        padding: 6px 12px;
+        border-radius: 15px;
+        background: #E8EAFE;
+        color: #4149A5;
+        font-size: 12px;
+        font-weight: 600;
+    }
+</style>
+
+<script src="~/js/paginas-recientes.js"></script>
+</body>
+</html>

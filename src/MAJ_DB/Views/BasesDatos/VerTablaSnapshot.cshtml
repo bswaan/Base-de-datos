@@ -1,0 +1,240 @@
+
+@model MAJ_DB.Models.ViewModels.DatosTablaSnapshotViewModel
+
+@{
+    ViewData["Title"] = "Registros del snapshot";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Registros del snapshot</title>
+    <link rel="icon" type="image/png" href="~/images/logo.png" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/servidores.css" asp-append-version="true" />
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 30px;
+            background: #f4f6f9;
+            color: #263238;
+            font-family: Arial, sans-serif;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        h1 {
+            margin: 0 0 8px;
+            font-size: 25px;
+        }
+
+        .description {
+            color: #64748b;
+            margin: 0;
+        }
+
+        .snapshot-label {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            background: #e0e7ff;
+            color: #3730a3;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .info {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            background: white;
+            padding: 18px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px #0000000d;
+        }
+
+        .info strong {
+            display: block;
+            margin-bottom: 5px;
+            color: #475569;
+            font-size: 13px;
+        }
+
+        .info span {
+            font-size: 14px;
+        }
+
+        .table-container {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px #0000000d;
+            overflow-x: auto;
+        }
+
+        .table-container h2 {
+            margin-top: 0;
+            font-size: 19px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            white-space: nowrap;
+        }
+
+        th, td {
+            padding: 12px;
+            border-bottom: 1px solid #e2e8f0;
+            text-align: left;
+        }
+
+        th {
+            background: #f1f5f9;
+            color: #334155;
+        }
+
+        tr:hover td {
+            background: #f8fafc;
+        }
+
+        .empty {
+            padding: 25px;
+            text-align: center;
+            color: #64748b;
+        }
+
+        .button {
+            display: inline-block;
+            padding: 10px 16px;
+            border-radius: 7px;
+            background: #334155;
+            color: white;
+            text-decoration: none;
+            font-size: 13px;
+        }
+
+        .button:hover {
+            background: #1e293b;
+        }
+
+        .readonly {
+            color: #b45309;
+            font-size: 12px;
+            margin-top: 15px;
+        }
+
+    </style>
+    
+</head>
+
+<body>
+    <main class="container">
+
+        <div class="header">
+            <div>
+                <h1>@Model.NombreTabla</h1>
+                <p class="description">
+                    Esquema: @Model.Esquema
+                </p>
+            </div>
+
+            <span class="snapshot-label">SNAPSHOT · SOLO LECTURA</span>
+        </div>
+
+        <section class="info">
+            <div>
+                <strong>Servidor</strong>
+                <span>@Model.AliasServidor</span>
+            </div>
+
+            <div>
+                <strong>Snapshot</strong>
+                <span>@Model.NombreSnapshot</span>
+            </div>
+
+            <div>
+                <strong>Base de datos original</strong>
+                <span>@Model.NombreBaseOriginal</span>
+            </div>
+
+            <div>
+                <strong>Registros mostrados</strong>
+                <span>@Model.Registros.Count</span>
+            </div>
+        </section>
+
+        <section class="table-container">
+            <h2>Datos de la tabla</h2>
+
+            @if (Model.Registros.Count == 0)
+            {
+                <div class="empty">
+                    Esta tabla no contiene registros.
+                </div>
+            }
+            else
+            {
+                <table>
+                    <thead>
+                        <tr>
+                            @foreach (var columna in Model.Columnas)
+                            {
+                                <th>@columna</th>
+                            }
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var registro in Model.Registros)
+                        {
+                            <tr>
+                                @foreach (var valor in registro)
+                                {
+                                    <td>@(valor ?? "NULL")</td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+
+            <p class="readonly">
+                Esta consulta es de solo lectura. Se muestran como máximo
+                100 registros.
+            </p>
+        </section>
+
+        <div style="margin-top: 20px;">
+            <a class="button"
+               asp-controller="BasesDatos"
+               asp-action="ExplorarSnapshot"
+               asp-route-id="@Model.IdInstancia"
+               asp-route-nombreSnapshot="@Model.NombreSnapshot">
+                ← Volver a las tablas
+            </a>
+        </div>
+
+    </main>
+</body>
+</html>

@@ -1,0 +1,63 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MAJ_DB | @ViewData["Title"]</title>
+    <link rel="stylesheet" href="~/css/dashboard.css" />
+    <link rel="stylesheet" href="~/css/servidores.css" />
+    <style>
+        .u6-card { background: white; border: 1px solid #C8D4DF; border-radius: 12px; padding: 20px; margin-bottom: 20px; overflow-x: auto; }
+        .u6-table { width: 100%; border-collapse: collapse; }
+        .u6-table th, .u6-table td { padding: 8px; border-bottom: 1px solid #C8D4DF; text-align: left; }
+        .u6-card input:not([type=checkbox]), .u6-card select { padding: 8px; width: 100%; max-width: 360px; margin: 4px 0 12px; display: block; }
+        .u6-card form.u6-inline { display: inline; }
+        .u6-card button { background: #5275FF; color: white; border: 0; border-radius: 8px; padding: 7px 12px; cursor: pointer; }
+        .u6-bar { background: #5275FF; height: 12px; border-radius: 6px; }
+        .field-validation-error { color: #D93636; display: block; margin-bottom: 8px; }
+    </style>
+</head>
+<body>
+    <main class="dashboard">
+        <aside class="sidebar">
+            <div class="sidebar-logo">
+                <img src="~/images/logo.png" alt="Logo MAJ_DB" class="logo-img" />
+                <h2>MAJ_DB</h2>
+            </div>
+            <nav class="sidebar-menu">
+                <a href="/Home/Index">Panel principal</a>
+                <a href="/Servidores/Index">Servidores</a>
+                <a href="/Consultas/Index">Consultas</a>
+                <a href="/Respaldos">Respaldos</a>
+                <a href="/Monitoreo">Monitoreo</a>
+                <a href="/Errores">Errores y alertas</a>
+                <a href="/Analisis">Gráficas y trazas</a>
+                @if (User.IsInRole("Administrador"))
+                {
+                    <a href="/Usuarios">Usuarios</a>
+                    <a href="/Usuarios/Bitacora">Bitácora</a>
+                }
+                <a href="/Configuracion">Configuración</a>
+            </nav>
+        </aside>
+        <section class="main-content">
+            <header class="topbar">
+                <h1>@ViewData["Title"]</h1>
+                <div class="user-info">
+                    @await Component.InvokeAsync("Notificaciones")
+                    <span>@User.Identity?.Name</span>
+                    <form asp-controller="Account" asp-action="Logout" method="post">
+                        <button type="submit">Cerrar sesiÃ³n</button>
+                    </form>
+                </div>
+            </header>
+            @if (TempData["Mensaje"] != null)
+            {
+                <div class="u6-card" role="alert">@TempData["Mensaje"]</div>
+            }
+            @RenderBody()
+        </section>
+    </main>
+</body>
+</html>
+

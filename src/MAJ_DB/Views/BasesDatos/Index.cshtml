@@ -1,0 +1,362 @@
+﻿
+@model IEnumerable<dynamic>
+
+@{
+    ViewData["Title"] = "Bases de datos";
+    Layout = null;
+
+    bool puedeAdministrar = ViewBag.PuedeAdministrar is bool valor && valor;
+}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MAJDB | Bases de datos</title>
+
+    <link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
+    <link rel="icon" type="image/png" href="~/images/logo.png" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/servidores.css" />
+
+</head>
+<body>
+
+    <main class="dashboard">
+
+        <aside class="sidebar">
+
+            <div class="sidebar-logo">
+                <img src="~/images/logo.png"
+                     alt="Logo MAJ_DB"
+                     class="logo-img" />
+                <h2>MAJDB</h2>
+            </div>
+
+            <nav class="sidebar-menu">
+
+                <a asp-controller="Home" asp-action="Index">
+                    Panel principal
+                </a>
+
+                <a asp-controller="Servidores" asp-action="Index">
+                    Servidores
+                </a>
+
+                <a asp-controller="BasesDatos" asp-action="Index" class="active">
+                    Bases de datos
+                </a>
+
+                <a asp-controller="Consultas" asp-action="Index">
+                    Consultas
+                </a>
+
+                <a asp-controller="Respaldos" asp-action="Index">
+                    Respaldos
+                </a>
+
+                <a asp-controller="Monitoreo" asp-action="Index">
+                    Monitoreo
+                </a>
+
+                <a asp-controller="Errores" asp-action="Index">
+                    Errores y alertas
+                </a>
+
+                <a asp-controller="Analisis" asp-action="Index">
+                    Gráficas y trazas
+                </a>
+
+                @if (User.IsInRole("Administrador"))
+                {
+                    <a asp-controller="Usuarios" asp-action="Index">
+                        Usuarios
+                    </a>
+                }
+
+                <a asp-controller="Usuarios" asp-action="Bitacora">
+                    Bitácora
+                </a>
+
+                <a asp-controller="Configuracion" asp-action="Index">
+                    Configuración
+                </a>
+
+            </nav>
+
+        </aside>
+
+        <section class="main-content">
+
+            <header class="topbar">
+
+                <h1>Bases de datos</h1>
+
+                <div class="user-info">
+
+                    @await Component.InvokeAsync("Notificaciones")
+
+                    <div class="user-details">
+
+                        <span class="user-name">
+                            @User.Identity?.Name
+                        </span>
+
+                        @if (User.IsInRole("Administrador"))
+                        {
+                            <span class="user-role admin">
+                                Administrador
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="user-role usuario">
+                                Usuario
+                            </span>
+                        }
+
+                    </div>
+
+                    <form asp-controller="Account"
+                          asp-action="Logout"
+                          method="post">
+
+                        <button type="submit">
+                            Cerrar sesión
+                        </button>
+
+                    </form>
+
+                </div>
+
+            </header>
+
+            @if (ViewBag.SinServidor == true)
+            {
+                <section class="servers-section">
+
+                    <div class="empty-state">
+
+                        <h3>Debes seleccionar un servidor</h3>
+
+                        <p>
+                            Para consultar las bases de datos, primero debes
+                            seleccionar una instancia de SQL Server.
+                        </p>
+
+                        <a href="/Servidores/Index" class="btn-primary">
+                            Seleccionar servidor
+                        </a>
+
+                    </div>
+
+                </section>
+            }
+            else
+            {
+                <section class="servers-welcome">
+
+                    <div>
+
+                        <h2>@ViewBag.AliasServidor</h2>
+
+                        <p>
+                            Bases de datos encontradas en esta instancia de SQL Server.
+                        </p>
+
+                        @if (!puedeAdministrar)
+                        {
+                            <span class="readonly-label">
+                                Acceso de solo lectura
+                            </span>
+                        }
+
+                    </div>
+
+                    <div style="display:flex; gap:12px; flex-wrap:wrap;">
+
+                        <!-- Consulta disponible para usuarios con permiso de lectura -->
+                        <a href="/BasesDatos/Crecimiento?id=@ViewBag.IdInstancia"
+                           class="btn-primary">
+
+                            <i class="fas fa-chart-line"></i>
+                            Crecimiento de almacenamiento
+
+                        </a>
+
+                        @if (puedeAdministrar)
+                        {
+                            <a href="/BasesDatos/Copiar?id=@ViewBag.IdInstancia"
+                               class="btn-primary">
+                                Copiar base de datos
+                            </a>
+
+                            <a href="/BasesDatos/Snapshot?id=@ViewBag.IdInstancia"
+                               class="btn-primary">
+                                Administrar snapshots
+                            </a>
+
+                            <a href="/BasesDatos/MoverArchivos?id=@ViewBag.IdInstancia"
+                               class="btn-primary">
+                                Mover archivos
+                            </a>
+                        }
+
+                        <a href="/Servidores/Index" class="btn-primary">
+                            Volver a servidores
+                        </a>
+
+                    </div>
+
+                </section>
+
+                <section class="servers-section">
+
+                    <h2>Bases de datos registradas en el servidor</h2>
+
+                    @if (Model == null || !Model.Any())
+                    {
+                        <div class="empty-state">
+
+                            <h3>No se encontraron bases de datos</h3>
+
+                            <p>
+                                La instancia no devolvió registros.
+                            </p>
+
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="table-container">
+
+                            <table>
+
+                                <thead>
+
+                                    <tr>
+                                        <th>Nombre</th>
+                                        <th>Estado</th>
+                                        <th>Modelo de recuperación</th>
+                                        <th>Tamaño asignado (MB)</th>
+                                        <th>Espacio utilizado (MB)</th>
+                                        <th>Espacio libre (MB)</th>
+                                        <th>Acciones</th>
+                                    </tr>
+
+                                </thead>
+
+<tbody>
+    @foreach (var baseDatos in Model)
+    {
+        <tr>
+            <td>
+                <strong>@baseDatos.Nombre</strong>
+
+                @if (baseDatos.EsSnapshot == true)
+                {
+                    <div class="snapshot-info">
+                        <span class="snapshot-label">
+                            Snapshot
+                        </span>
+
+                        <span class="snapshot-origin">
+                            De: @baseDatos.NombreBaseOriginal
+                        </span>
+                    </div>
+                }
+            </td>
+
+            <td>
+                @baseDatos.Estado
+            </td>
+
+            <td>
+                @baseDatos.ModeloRecuperacion
+            </td>
+
+            <td>
+                @baseDatos.TamanoMB
+            </td>
+
+            <td>
+                @baseDatos.EspacioUtilizadoMB
+            </td>
+
+            <td>
+                @baseDatos.EspacioLibreMB
+            </td>
+            <td>
+    @if (baseDatos.EsSnapshot == true)
+    {
+        <a asp-controller="BasesDatos"
+           asp-action="ExplorarSnapshot"
+           asp-route-id="@ViewBag.IdInstancia"
+           asp-route-nombreSnapshot="@baseDatos.Nombre"
+           class="btn-primary">
+            Explorar snapshot
+        </a>
+    }
+    else
+    {
+        <span>—</span>
+    }
+</td>
+        </tr>
+    }
+</tbody>
+
+
+                            </table>
+
+                        </div>
+                    }
+
+                </section>
+            }
+
+        </section>
+
+    </main>
+
+    <style>
+        .readonly-label {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 6px 12px;
+            border-radius: 15px;
+            background: #F0F0F0;
+            color: #666;
+            font-size: 12px;
+            font-weight: 600;
+
+.snapshot-info {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+    margin-top: 7px;
+}
+
+.snapshot-label {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 12px;
+    background: #E8EAFE;
+    color: #4149A5;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.snapshot-origin {
+    color: #777;
+    font-size: 12px;
+}
+
+        
+    </style>
+
+    <script src="~/js/paginas-recientes.js"></script>
+
+</body>
+</html>

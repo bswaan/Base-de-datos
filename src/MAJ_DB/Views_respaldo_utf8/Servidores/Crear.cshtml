@@ -1,0 +1,242 @@
+﻿
+@model MAJ_DB.ViewModels.CrearServidorViewModel
+
+@{
+    ViewData["Title"] = "Registrar servidor";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MAJ_DB | Registrar servidor</title>
+    <link rel="stylesheet" href="~/css/dashboard.css" />
+    <link rel="stylesheet" href="~/css/servidores.css" />
+</head>
+
+<body>
+    <main class="dashboard">
+
+        <aside class="sidebar">
+
+            <div class="sidebar-logo">
+                <img src="~/images/logo.png"
+                     alt="Logo MAJ_DB"
+                     class="logo-img" />
+                <h2>MAJ_DB</h2>
+            </div>
+
+            <nav class="sidebar-menu">
+                <a href="/Home/Index">Panel principal</a>
+                <a href="/Servidores/Index" class="active">Servidores</a>
+                <a href="#">Bases de datos</a>
+                <a href="#">Consultas</a>
+                <a href="/Respaldos">Respaldos</a>
+                <a href="/Monitoreo">Monitoreo</a>
+                <a href="/Errores">Errores y alertas</a>
+                <a href="/Analisis">GrÃ¡ficas y trazas</a>
+                @if (User.IsInRole("Administrador")) { <a href="/Usuarios">Usuarios</a> }
+                <a href="#">ConfiguraciÃ³n</a>
+            </nav>
+
+        </aside>
+
+        <section class="main-content">
+
+            <header class="topbar">
+                <h1>Registrar servidor</h1>
+
+                <div class="user-info">
+                    @await Component.InvokeAsync("Notificaciones")
+                    <span>@User.Identity?.Name</span>
+
+                    <form asp-controller="Account"
+                          asp-action="Logout"
+                          method="post">
+                        <button type="submit">Cerrar sesiÃ³n</button>
+                    </form>
+                </div>
+            </header>
+
+            <section class="servers-section">
+
+                <h2>Nueva instancia</h2>
+
+                <p>
+                    Ingresa los datos de conexiÃ³n del servidor que deseas administrar.
+                </p>
+
+                <form asp-controller="Servidores"
+      asp-action="Crear"
+      method="post">
+
+    @Html.AntiForgeryToken()
+
+    <div asp-validation-summary="All" class="text-danger"></div>
+                    <div>
+                        <label asp-for="Alias">Nombre o alias</label>
+                        <input asp-for="Alias"
+                               placeholder="Ej. Servidor principal" />
+                        <span asp-validation-for="Alias"></span>
+                    </div>
+
+                    <div>
+                        <label asp-for="Servidor">Servidor o direcciÃ³n IP</label>
+                        <input asp-for="Servidor"
+                               placeholder="Ej. localhost o 192.168.1.10" />
+                        <span asp-validation-for="Servidor"></span>
+                    </div>
+
+                    <div>
+                        <label asp-for="Puerto">Puerto</label>
+                        <input asp-for="Puerto" type="number" />
+                        <span asp-validation-for="Puerto"></span>
+                    </div>
+
+                    <div>
+                        <label asp-for="Plataforma">Plataforma</label>
+                        <select asp-for="Plataforma">
+                            <option value="SQL Server">SQL Server</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label asp-for="TipoAutenticacion">
+                            Tipo de autenticaciÃ³n
+                        </label>
+
+                        <select asp-for="TipoAutenticacion">
+                            <option value="Windows">
+                                AutenticaciÃ³n de Windows
+                            </option>
+                            <option value="SQL">
+                                AutenticaciÃ³n de SQL Server
+                            </option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label asp-for="UsuarioConexion">
+                            Usuario de conexiÃ³n
+                        </label>
+
+                        <input asp-for="UsuarioConexion"
+                               placeholder="Usuario de SQL Server (si aplica)" />
+                    </div>
+
+                    <div>
+                        <label asp-for="Password">ContraseÃ±a</label>
+
+                        <input asp-for="Password"
+                               type="password"
+                               autocomplete="new-password"
+                               placeholder="ContraseÃ±a de conexiÃ³n" />
+                    </div>
+
+                    <div>
+                        <label>
+                            <input asp-for="Encrypt" />
+                            Cifrar conexiÃ³n
+                        </label>
+                    </div>
+
+                    <div>
+                        <label>
+                            <input asp-for="TrustServerCertificate" />
+                            Confiar en el certificado del servidor
+                        </label>
+                    </div>
+
+                    <div>
+                        <label asp-for="Etiquetas">
+                            Etiquetas del servidor
+                        </label>
+
+                        <textarea asp-for="Etiquetas"
+                                  rows="3"
+                                  maxlength="300"
+                                  placeholder="Ej. ProducciÃ³n, Desarrollo, Alta prioridad"></textarea>
+
+                        <span asp-validation-for="Etiquetas"></span>
+
+                        <small>
+                            Separa las etiquetas mediante comas.
+                            Puedes utilizar hasta 300 caracteres.
+                        </small>
+                    </div>
+
+                    <div>
+                        <button type="button"
+                                id="btnProbarConexion"
+                                class="btn-primary">
+                            Probar conexiÃ³n
+                        </button>
+
+                        <button type="submit" class="btn-primary">
+                            Registrar servidor
+                        </button>
+
+                        <a href="/Servidores/Index">Cancelar</a>
+                    </div>
+
+                    <p id="resultadoConexion"></p>
+
+                </form>
+
+            </section>
+
+        </section>
+    </main>
+
+    <script>
+        document.getElementById("btnProbarConexion")
+            .addEventListener("click", async function () {
+
+                const boton = this;
+                const resultado = document.getElementById("resultadoConexion");
+
+                const formulario = boton.closest("form");
+                const datosFormulario = new FormData(formulario);
+
+                boton.disabled = true;
+                boton.textContent = "Probando conexiÃ³n...";
+                resultado.textContent = "";
+
+                try {
+                    const respuesta = await fetch(
+                        '@Url.Action("ProbarConexion", "Servidores")',
+                        {
+                            method: "POST",
+                            body: datosFormulario
+                        }
+                    );
+
+                    const datos = await respuesta.json();
+
+                    if (!respuesta.ok) {
+                        throw new Error(
+                            "No fue posible procesar la solicitud."
+                        );
+                    }
+
+                    resultado.textContent = datos.mensaje;
+                    resultado.style.color = datos.exito ? "green" : "red";
+
+                } catch (error) {
+                    resultado.textContent = error.message ||
+                        "OcurriÃ³ un error al probar la conexiÃ³n.";
+
+                    resultado.style.color = "red";
+
+                } finally {
+                    boton.disabled = false;
+                    boton.textContent = "Probar conexiÃ³n";
+                }
+            });
+    </script>
+
+</body>
+</html>
+

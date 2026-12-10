@@ -1,0 +1,672 @@
+﻿
+@model MAJ_DB.Models.ViewModels.SnapshotBaseDatosViewModel
+
+@{
+    ViewData["Title"] = "Snapshots";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>MAJDB | Administración de snapshots</title>
+
+    <link rel="icon"
+          type="image/png"
+          href="~/images/logo.png"
+          asp-append-version="true" />
+
+    <link rel="stylesheet"
+          href="~/css/dashboard.css"
+          asp-append-version="true" />
+
+    <link rel="stylesheet"
+          href="~/css/servidores.css"
+          asp-append-version="true" />
+
+    <style>
+        .snapshot-container {
+            padding: 25px 0;
+        }
+
+        .snapshot-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .snapshot-header h2 {
+            color: #172554;
+            margin-bottom: 8px;
+        }
+
+        .snapshot-header p {
+            color: #64748b;
+            margin: 5px 0 15px;
+        }
+
+        .snapshot-server {
+            display: inline-flex;
+            align-items: center;
+            background: #EAF2FF;
+            color: #315B9B;
+            padding: 9px 15px;
+            border-radius: 10px;
+            font-weight: 600;
+        }
+
+        .snapshot-back {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 11px 17px;
+            background: white;
+            color: #315B9B;
+            border: 1px solid #DCE5F0;
+            border-radius: 9px;
+            text-decoration: none;
+            font-weight: 600;
+            transition: .2s;
+        }
+
+        .snapshot-back:hover {
+            background: #F0F5FC;
+        }
+
+        .snapshot-card {
+            background: white;
+            border: 1px solid #DCE5F0;
+            border-radius: 16px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 15px rgba(30, 60, 100, .05);
+        }
+
+        .snapshot-card h3 {
+            color: #172554;
+            font-size: 20px;
+            margin: 0 0 10px;
+        }
+
+        .snapshot-description {
+            color: #64748b;
+            margin-bottom: 22px;
+            line-height: 1.6;
+        }
+
+        .snapshot-form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+            margin-bottom: 18px;
+        }
+
+        .snapshot-form-group label {
+            color: #26364D;
+            font-weight: 600;
+        }
+
+        .snapshot-form-group input,
+        .snapshot-form-group select {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 13px 14px;
+            border: 1px solid #CBD5E1;
+            border-radius: 9px;
+            background: white;
+            font-size: 15px;
+            color: #26364D;
+        }
+
+        .snapshot-form-group input:focus,
+        .snapshot-form-group select:focus {
+            outline: none;
+            border-color: #5275FF;
+            box-shadow: 0 0 0 3px rgba(82, 117, 255, .12);
+        }
+
+        .snapshot-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px 21px;
+            border: none;
+            border-radius: 9px;
+            background: #5275FF;
+            color: white;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: .2s;
+        }
+
+        .snapshot-button:hover {
+            background: #4164EB;
+            transform: translateY(-1px);
+        }
+
+        .delete-button {
+            padding: 9px 14px;
+            border: 1px solid #D93636;
+            border-radius: 8px;
+            background: white;
+            color: #D93636;
+            font-weight: 600;
+            cursor: pointer;
+            transition: .2s;
+        }
+
+        .delete-button:hover {
+            background: #FCECEC;
+        }
+
+        .snapshot-message {
+            padding: 16px 19px;
+            margin: 18px 0;
+            border-radius: 11px;
+            line-height: 1.5;
+        }
+
+        .snapshot-success {
+            background: #E8F7EE;
+            border: 1px solid #BCE5CC;
+            color: #16864A;
+        }
+
+        .snapshot-error {
+            background: #FCECEC;
+            border: 1px solid #F2C3C3;
+            color: #A52D2D;
+        }
+
+        .validation-error {
+            color: #DC2626;
+            font-size: 13px;
+            margin-top: 3px;
+        }
+
+        .snapshot-table-container {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        .snapshot-table {
+            width: 100%;
+            min-width: 650px;
+            border-collapse: collapse;
+        }
+
+        .snapshot-table th {
+            padding: 15px;
+            text-align: left;
+            background: #F0F5FC;
+            color: #24344D;
+            font-size: 13px;
+        }
+
+        .snapshot-table td {
+            padding: 15px;
+            border-bottom: 1px solid #E5EAF1;
+            color: #334155;
+            font-size: 14px;
+            vertical-align: middle;
+        }
+
+        .snapshot-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .snapshot-status {
+            display: inline-block;
+            padding: 6px 11px;
+            border-radius: 15px;
+            background: #E8F7EE;
+            color: #16864A;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .snapshot-empty {
+            padding: 30px;
+            text-align: center;
+            border-radius: 12px;
+            background: #F6F9FD;
+            color: #64748b;
+        }
+
+        .snapshot-footer {
+            text-align: center;
+            padding: 20px;
+            color: #718096;
+        }
+
+        @@media (max-width: 768px) {
+            .snapshot-container {
+                padding: 18px 0;
+            }
+
+            .snapshot-card {
+                padding: 18px;
+            }
+
+            .snapshot-header {
+                align-items: flex-start;
+            }
+
+            .snapshot-button {
+                width: 100%;
+            }
+        }
+
+.snapshot-label {
+    display: inline-block;
+    margin-top: 6px;
+    padding: 4px 10px;
+    border-radius: 12px;
+    background: #E8EAFE;
+    color: #4149A5;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.snapshot-status {
+    display: inline-block;
+    padding: 5px 10px;
+    border-radius: 12px;
+    background: #E8F5E9;
+    color: #2E7D32;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.snapshot-button {
+    transition: background .2s ease;
+}
+
+.snapshot-button:hover {
+    background: #1D4ED8;
+}
+
+.delete-button {
+    transition: background .2s ease;
+}
+
+.delete-button:hover {
+    background: #B91C1C;
+}
+
+.snapshot-card h2 {
+    color: #1e293b;
+    margin-bottom: 12px;
+}
+
+.snapshot-card {
+    border: 1px solid #e5e7eb;
+}
+    </style>
+</head>
+
+<body>
+
+<main class="dashboard">
+
+    <aside class="sidebar">
+
+        <div class="sidebar-logo">
+
+            <img src="~/images/logo.png"
+                 alt="Logo MAJ_DB"
+                 class="logo-img" />
+
+            <h2>MAJDB</h2>
+
+        </div>
+
+        <nav class="sidebar-menu">
+
+            <a asp-controller="Home" asp-action="Index">
+                Panel principal
+            </a>
+
+            <a asp-controller="Servidores" asp-action="Index">
+                Servidores
+            </a>
+
+            <a asp-controller="BasesDatos"
+               asp-action="Index"
+               asp-route-id="@Model.IdInstancia">
+                Bases de datos
+            </a>
+
+            <a asp-controller="Consultas" asp-action="Index">
+                Consultas
+            </a>
+
+            <a asp-controller="Respaldos" asp-action="Index">
+                Respaldos
+            </a>
+
+            <a asp-controller="Monitoreo" asp-action="Index">
+                Monitoreo
+            </a>
+
+            <a asp-controller="Errores" asp-action="Index">
+                Errores y alertas
+            </a>
+
+            <a asp-controller="Analisis" asp-action="Index">
+                Gráficas y trazas
+            </a>
+
+            @if (User.IsInRole("Administrador"))
+            {
+                <a asp-controller="Usuarios" asp-action="Index">
+                    Usuarios
+                </a>
+            }
+
+            <a asp-controller="Usuarios" asp-action="Bitacora">
+                Bitácora
+            </a>
+
+            <a asp-controller="Configuracion" asp-action="Index">
+                Configuración
+            </a>
+
+        </nav>
+
+    </aside>
+
+    <section class="main-content">
+
+        <header class="topbar">
+
+            <h1>Administración de snapshots</h1>
+
+            <div class="user-info">
+
+                @await Component.InvokeAsync("Notificaciones")
+
+                <div class="user-details">
+
+                    <span class="user-name">
+                        @User.Identity?.Name
+                    </span>
+
+                    @if (User.IsInRole("Administrador"))
+                    {
+                        <span class="user-role admin">
+                            Administrador
+                        </span>
+                    }
+                    else
+                    {
+                        <span class="user-role usuario">
+                            Usuario
+                        </span>
+                    }
+
+                </div>
+
+                <form asp-controller="Account"
+                      asp-action="Logout"
+                      method="post">
+
+                    @Html.AntiForgeryToken()
+
+                    <button type="submit">
+                        Cerrar sesión
+                    </button>
+
+                </form>
+
+            </div>
+
+        </header>
+
+        <div class="snapshot-container">
+
+            <section class="snapshot-header">
+
+                <div>
+                    <p>
+                        Crea y administra fotografías de tus bases de datos
+                        para conservar su estado en un momento determinado.
+                    </p>
+
+                    <div class="snapshot-server">
+                        Servidor: @Model.AliasServidor
+                    </div>
+
+                </div>
+
+                <a asp-controller="BasesDatos"
+                   asp-action="Index"
+                   asp-route-id="@Model.IdInstancia"
+                   class="snapshot-back">
+
+                    ← Volver a bases de datos
+
+                </a>
+
+            </section>
+
+            @if (TempData["MensajeSnapshot"] != null)
+            {
+                <div class="snapshot-message snapshot-success">
+                    @TempData["MensajeSnapshot"]
+                </div>
+            }
+
+            @if (TempData["ErrorSnapshot"] != null)
+            {
+                <div class="snapshot-message snapshot-error">
+                    @TempData["ErrorSnapshot"]
+                </div>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(Model.Mensaje))
+            {
+                <div class="snapshot-message @(Model.OperacionExitosa ? "snapshot-success" : "snapshot-error")">
+                    @Model.Mensaje
+                </div>
+            }
+
+            <section class="snapshot-card">
+
+                <h3>Crear nuevo snapshot</h3>
+
+                <p class="snapshot-description">
+                    El snapshot conservará una vista de la base de datos
+                    en el momento de su creación.
+                </p>
+
+                @if (!Model.BasesDatosDisponibles.Any())
+                {
+                    <div class="snapshot-empty">
+                        No hay bases de datos disponibles en esta instancia.
+                    </div>
+                }
+                else
+                {
+                    <form asp-controller="BasesDatos"
+                          asp-action="CrearSnapshot"
+                          method="post">
+
+                        @Html.AntiForgeryToken()
+
+                        <input type="hidden"
+                               asp-for="IdInstancia" />
+
+                        <div class="snapshot-form-group">
+
+                            <label asp-for="NombreBaseDatos">
+                                Base de datos original
+                            </label>
+
+                            <select asp-for="NombreBaseDatos">
+
+                                <option value="">
+                                    Selecciona una base de datos
+                                </option>
+
+                                @foreach (var nombre in Model.BasesDatosDisponibles)
+                                {
+                                    <option value="@nombre">
+                                        @nombre
+                                    </option>
+                                }
+
+                            </select>
+
+                            <span asp-validation-for="NombreBaseDatos"
+                                  class="validation-error">
+                            </span>
+
+                        </div>
+
+                        <div class="snapshot-form-group">
+
+                            <label asp-for="NombreSnapshot">
+                                Nombre del snapshot
+                            </label>
+
+                            <input asp-for="NombreSnapshot"
+                                   placeholder="Ejemplo: Hospital_Snapshot_01"
+                                   autocomplete="off" />
+
+                            <span asp-validation-for="NombreSnapshot"
+                                  class="validation-error">
+                            </span>
+
+                        </div>
+
+                        <button type="submit"
+                                class="snapshot-button"
+                                onclick="return confirm('¿Deseas crear este snapshot?');">
+
+                            Crear snapshot
+
+                        </button>
+
+                        <div asp-validation-summary="ModelOnly"
+                             class="validation-error">
+                        </div>
+
+                    </form>
+                }
+
+            </section>
+
+            <section class="snapshot-card">
+
+                <h3>Snapshots registrados</h3>
+
+                <p class="snapshot-description">
+                    Consulta los snapshots existentes en esta instancia
+                    y administra los que ya no necesites.
+                </p>
+
+                @if (!Model.Snapshots.Any())
+                {
+                    <div class="snapshot-empty">
+                        No hay snapshots registrados en esta instancia.
+                    </div>
+                }
+                else
+                {
+                    <div class="snapshot-table-container">
+
+                        <table class="snapshot-table">
+
+                            <thead>
+
+                                <tr>
+                                    <th>Nombre</th>
+                                    <th>Base original</th>
+                                    <th>Fecha de creación</th>
+                                    <th>Estado</th>
+                                    <th>Acciones</th>
+                                </tr>
+
+                            </thead>
+
+                            <tbody>
+
+                                
+@foreach (var snapshot in Model.Snapshots)
+{
+    <tr>
+        <td>
+            <strong>@snapshot.NombreSnapshot</strong>
+            <div class="snapshot-label">Snapshot</div>
+        </td>
+
+        <td>
+            @snapshot.NombreBaseOriginal
+        </td>
+
+        <td>
+            @snapshot.FechaCreacion.ToString("dd/MM/yyyy HH:mm:ss")
+        </td>
+
+        <td>
+            <span class="snapshot-status">
+                @snapshot.Estado
+            </span>
+        </td>
+
+        <td>
+            <form asp-controller="BasesDatos"
+                  asp-action="EliminarSnapshot"
+                  method="post"
+                  onsubmit="return confirm('¿Estás segura de eliminar este snapshot?');">
+
+                @Html.AntiForgeryToken()
+
+                <input type="hidden"
+                       name="idInstancia"
+                       value="@Model.IdInstancia" />
+
+                <input type="hidden"
+                       name="nombreSnapshot"
+                       value="@snapshot.NombreSnapshot" />
+
+                <button type="submit" class="delete-button">
+                    Eliminar
+                </button>
+            </form>
+        </td>
+    </tr>
+}
+
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+                }
+
+            </section>
+
+        </div>
+
+        <footer class="snapshot-footer">
+            © 2026 - MAJDB
+        </footer>
+
+    </section>
+
+</main>
+
+<script src="~/js/paginas-recientes.js"></script>
+
+</body>
+</html>

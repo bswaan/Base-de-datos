@@ -1,0 +1,753 @@
+﻿
+@model IEnumerable<MAJ_DB.Models.ViewModels.ServidorOverviewViewModel>
+
+@{
+    ViewData["Title"] = "Panel principal";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MAJ_DB | Panel principal</title>
+    <link rel="stylesheet" href="~/css/dashboard.css" />
+
+    <style>
+        .overview-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 22px;
+            margin-top: 20px;
+        }
+
+        .overview-card {
+            background: white;
+            border: 1px solid #C8D4DF;
+            border-radius: 18px;
+            padding: 24px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.04);
+        }
+
+        .overview-card h3 {
+            color: #5275FF;
+            margin-bottom: 18px;
+        }
+
+        .overview-card p {
+            margin: 12px 0;
+            color: #333;
+            overflow-wrap: anywhere;
+        }
+
+        .metric-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-top: 18px;
+        }
+
+        .metric {
+            background: #E8F4FF;
+            padding: 15px;
+            border-radius: 12px;
+        }
+
+        .metric small {
+            display: block;
+            color: #526579;
+            margin-bottom: 7px;
+        }
+
+        .metric strong {
+            font-size: 19px;
+            color: #111;
+        }
+
+        .status-connected {
+            color: #16864A;
+            font-weight: bold;
+        }
+
+        .status-disconnected {
+            color: #D93636;
+            font-weight: bold;
+        }
+
+        .status-disabled {
+            color: #777;
+            font-weight: bold;
+        }
+
+        .quick-access {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            margin: 20px 0 30px;
+        }
+
+        .quick-access a {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid #C8D4DF;
+            color: #5275FF;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .quick-access a:hover {
+            background: #F4F8FF;
+        }
+
+        /* Health Score */
+        .health-card {
+            margin-top: 20px;
+            padding: 18px;
+            border-radius: 14px;
+            background: #F4F8FF;
+            border: 1px solid #C8D4DF;
+        }
+
+        .health-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .health-header strong {
+            font-size: 17px;
+            color: #111;
+        }
+
+        .health-score {
+            font-size: 25px;
+            font-weight: bold;
+        }
+
+        .health-bar {
+            width: 100%;
+            height: 12px;
+            background: #DDE5ED;
+            border-radius: 20px;
+            overflow: hidden;
+        }
+
+        .health-fill {
+            height: 100%;
+            border-radius: 20px;
+            transition: width 0.3s ease;
+        }
+
+        .health-healthy {
+            color: #16864A;
+        }
+
+        .health-fill-healthy {
+            background: #16864A;
+        }
+
+        .health-warning {
+            color: #C58A00;
+        }
+
+        .health-fill-warning {
+            background: #E5A900;
+        }
+
+        .health-critical {
+            color: #D93636;
+        }
+
+        .health-fill-critical {
+            background: #D93636;
+        }
+
+        .health-unknown {
+            color: #777;
+        }
+
+        /* Capacity Planning */
+        .capacity-card {
+            margin-top: 20px;
+            padding: 18px;
+            border-radius: 14px;
+            background: #F8FAFF;
+            border: 1px solid #C8D4DF;
+        }
+
+        .capacity-card h4 {
+            color: #5275FF;
+            margin-bottom: 15px;
+        }
+
+        .capacity-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .capacity-item {
+            background: white;
+            padding: 14px;
+            border-radius: 10px;
+            border: 1px solid #E1E7ED;
+            min-width: 0;
+        }
+
+        .capacity-item small {
+            display: block;
+            color: #526579;
+            margin-bottom: 8px;
+        }
+
+        .capacity-item strong {
+            font-size: 17px;
+            color: #111;
+            overflow-wrap: anywhere;
+        }
+
+        .semaphore {
+            display: inline-block;
+            margin-top: 8px;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        .semaphore-green {
+            color: #16864A;
+        }
+
+        .semaphore-yellow {
+            color: #C58A00;
+        }
+
+        .semaphore-red {
+            color: #D93636;
+        }
+
+        .semaphore-unknown {
+            color: #777;
+        }
+
+        /* Historial de monitoreo */
+        .history-card {
+            background: white;
+            border: 1px solid #C8D4DF;
+            border-radius: 18px;
+            padding: 24px;
+            margin-top: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.04);
+        }
+
+        .history-table-container {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        .history-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 600px;
+        }
+
+        .history-table th,
+        .history-table td {
+            padding: 14px 12px;
+            text-align: left;
+            border-bottom: 1px solid #E1E7ED;
+        }
+
+        .history-table th {
+            color: #526579;
+            background: #F4F8FF;
+        }
+
+        .history-table tbody tr:hover {
+            background: #F8FAFF;
+        }
+
+        .history-empty {
+            padding: 20px;
+            text-align: center;
+            color: #526579;
+        }
+
+        @@media (max-width: 500px) {
+            .metric-grid,
+            .capacity-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <main class="dashboard">
+
+        <aside class="sidebar">
+
+            <div class="sidebar-logo">
+                <img src="~/images/logo.png"
+                     alt="Logo MAJ_DB"
+                     class="logo-img" />
+                <h2>MAJ_DB</h2>
+            </div>
+
+            <nav class="sidebar-menu">
+                <a href="/Home/Index" class="active">Panel principal</a>
+                <a href="/Servidores/Index">Servidores</a>
+                <a href="/BasesDatos/Index">Bases de datos</a>
+                <a href="/Consultas/Index">Consultas</a>
+                <a href="/Respaldos">Respaldos</a>
+                <a href="/Monitoreo/Index" class="active">Monitoreo</a>
+                <a href="/Errores">Errores y alertas</a>
+                <a href="/Analisis">GrÃ¡ficas y trazas</a>
+                @if (User.IsInRole("Administrador")) { <a href="/Usuarios">Usuarios</a> }
+     <a href="#">ConfiguraciÃ³n</a>
+            </nav>
+
+        </aside>
+
+        <section class="main-content">
+
+            <header class="topbar">
+                <h1>Panel principal</h1>
+
+                <div class="user-info">
+                    @await Component.InvokeAsync("Notificaciones")
+                    <span>@User.Identity?.Name</span>
+
+                    <form asp-controller="Account"
+                          asp-action="Logout"
+                          method="post">
+                        <button type="submit">Cerrar sesiÃ³n</button>
+                    </form>
+                </div>
+            </header>
+
+            <section class="welcome">
+                <h2>Bienvenido a MAJ_DB</h2>
+                <p>AdministraciÃ³n y monitoreo de bases de datos.</p>
+            </section>
+
+            <h2>Acceso rÃ¡pido</h2>
+
+            <section class="quick-access">
+                <a href="/Servidores/Index">Servidores registrados</a>
+                <a href="/BasesDatos/Index">AdministraciÃ³n de bases de datos</a>
+<a href="/Monitoreo/Index">Monitoreo</a>
+ <a href="/Consultas/Index">Consultas optimizadas</a>
+            </section>
+
+            <h2>Overview por instancia</h2>
+
+            <p>InformaciÃ³n general y mÃ©tricas de los servidores registrados.</p>
+
+            @if (Model.Any())
+            {
+                <section class="overview-grid">
+
+                    @foreach (var servidor in Model)
+                    {
+                        <article class="overview-card">
+
+                            <h3>@servidor.Alias</h3>
+
+                            <p>
+                                <strong>Servidor:</strong>
+                                @servidor.Servidor
+                            </p>
+
+                            <p>
+                                <strong>Plataforma:</strong>
+                                @servidor.Plataforma
+                            </p>
+
+                            <p>
+                                <strong>Host:</strong>
+                                @(string.IsNullOrEmpty(servidor.Host)
+                                    ? "No disponible"
+                                    : servidor.Host)
+                            </p>
+
+                            <p>
+                                <strong>VersiÃ³n del motor:</strong>
+                                @(string.IsNullOrEmpty(servidor.VersionMotor)
+                                    ? "No disponible"
+                                    : servidor.VersionMotor)
+                            </p>
+
+                            <p>
+                                <strong>Sistema operativo:</strong>
+                                @(string.IsNullOrEmpty(servidor.SistemaOperativo)
+                                    ? "No disponible"
+                                    : servidor.SistemaOperativo)
+                            </p>
+
+                            <p>
+                                <strong>DirecciÃ³n IP:</strong>
+                                @servidor.DireccionIP
+                            </p>
+
+                            <p>
+                                <strong>Estado del monitoreo:</strong>
+
+                                @if (servidor.EstadoMonitoreo == "Conectado")
+                                {
+                                    <span class="status-connected">â— Conectado</span>
+                                }
+                                else if (servidor.EstadoMonitoreo == "Deshabilitado")
+                                {
+                                    <span class="status-disabled">â— Deshabilitado</span>
+                                }
+                                else
+                                {
+                                    <span class="status-disconnected">â— Desconectado</span>
+                                }
+                            </p>
+
+                            <p>
+                                <strong>Ãšltimo chequeo:</strong>
+                                @(servidor.UltimoChequeo?.ToString("dd/MM/yyyy HH:mm:ss")
+                                    ?? "Sin registro")
+                            </p>
+
+                            <!-- MÃ©tricas generales -->
+                            <div class="metric-grid">
+
+                                <div class="metric">
+                                    <small>Procesadores lÃ³gicos</small>
+                                    <strong>
+                                        @(servidor.ProcesadoresLogicos?.ToString() ?? "N/D")
+                                    </strong>
+                                </div>
+
+                                <div class="metric">
+                                    <small>Planificadores CPU</small>
+                                    <strong>
+                                        @(servidor.PlanificadoresCPU?.ToString() ?? "N/D")
+                                    </strong>
+                                </div>
+
+                                <div class="metric">
+                                    <small>UtilizaciÃ³n de CPU de SQL Server</small>
+                                    <strong>
+                                        @(servidor.PorcentajeUsoCPU.HasValue
+                                            ? $"{servidor.PorcentajeUsoCPU.Value:N2} %"
+                                            : "N/D")
+                                    </strong>
+                                </div>
+
+                                <div class="metric">
+                                    <small>RAM total</small>
+                                    <strong>
+                                        @(servidor.RAMTotalMB?.ToString("N2") ?? "N/D") MB
+                                    </strong>
+                                </div>
+
+                                <div class="metric">
+                                    <small>RAM disponible</small>
+                                    <strong>
+                                        @(servidor.RAMDisponibleMB?.ToString("N2") ?? "N/D") MB
+                                    </strong>
+                                </div>
+
+                                <div class="metric">
+                                    <small>RAM utilizada por SQL Server</small>
+                                    <strong>
+                                        @(servidor.RAMUtilizadaSQLServerMB?.ToString("N2") ?? "N/D") MB
+                                    </strong>
+                                </div>
+
+                                <div class="metric">
+                                    <small>Almacenamiento de volÃºmenes</small>
+                                    <strong>
+                                        @(servidor.AlmacenamientoAsignadoMB?.ToString("N2") ?? "N/D") MB
+                                    </strong>
+                                </div>
+
+                                <div class="metric">
+                                    <small>Almacenamiento utilizado</small>
+                                    <strong>
+                                        @(servidor.AlmacenamientoUtilizadoMB?.ToString("N2") ?? "N/D") MB
+                                    </strong>
+                                </div>
+
+                                <div class="metric">
+                                    <small>Almacenamiento disponible</small>
+                                    <strong>
+                                        @(servidor.AlmacenamientoDisponibleMB?.ToString("N2") ?? "N/D") MB
+                                    </strong>
+                                </div>
+
+                            </div>
+
+                            <!-- Capacity Planning -->
+                            <div class="capacity-card">
+
+                                <h4>Capacity Planning</h4>
+
+                                <div class="capacity-grid">
+
+                                    <!-- CPU -->
+                                    <div class="capacity-item">
+                                        <small>UtilizaciÃ³n de CPU</small>
+
+                                        <strong>
+                                            @(servidor.PorcentajeUsoCPU.HasValue
+                                                ? $"{servidor.PorcentajeUsoCPU.Value:N2} %"
+                                                : "N/D")
+                                        </strong>
+
+                                        <span class="semaphore @(
+                                            servidor.EstadoCPU == "Verde" ? "semaphore-green" :
+                                            servidor.EstadoCPU == "Amarillo" ? "semaphore-yellow" :
+                                            servidor.EstadoCPU == "Rojo" ? "semaphore-red" :
+                                            "semaphore-unknown")">
+                                            â— @servidor.EstadoCPU
+                                        </span>
+                                    </div>
+
+                                    <!-- RAM -->
+                                    <div class="capacity-item">
+                                        <small>RAM utilizada</small>
+
+                                        <strong>
+                                            @(servidor.PorcentajeRAMUtilizada.HasValue
+                                                ? $"{servidor.PorcentajeRAMUtilizada.Value:N2} %"
+                                                : "N/D")
+                                        </strong>
+
+                                        <span class="semaphore @(
+                                            servidor.EstadoRAM == "Verde" ? "semaphore-green" :
+                                            servidor.EstadoRAM == "Amarillo" ? "semaphore-yellow" :
+                                            servidor.EstadoRAM == "Rojo" ? "semaphore-red" :
+                                            "semaphore-unknown")">
+                                            â— @servidor.EstadoRAM
+                                        </span>
+                                    </div>
+
+                                    <!-- Almacenamiento -->
+                                    <div class="capacity-item">
+                                        <small>Almacenamiento utilizado</small>
+
+                                        <strong>
+                                            @(servidor.PorcentajeAlmacenamientoUtilizado.HasValue
+                                                ? $"{servidor.PorcentajeAlmacenamientoUtilizado.Value:N2} %"
+                                                : "N/D")
+                                        </strong>
+
+                                        <span class="semaphore @(
+                                            servidor.EstadoAlmacenamiento == "Verde" ? "semaphore-green" :
+                                            servidor.EstadoAlmacenamiento == "Amarillo" ? "semaphore-yellow" :
+                                            servidor.EstadoAlmacenamiento == "Rojo" ? "semaphore-red" :
+                                            "semaphore-unknown")">
+                                            â— @servidor.EstadoAlmacenamiento
+                                        </span>
+                                    </div>
+
+                                    <!-- IO Stall -->
+                                    <div class="capacity-item">
+                                        <small>Latencia promedio de IO</small>
+
+                                        <strong>
+                                            Lectura:
+                                            @(servidor.LatenciaLecturaMs.HasValue
+                                                ? $"{servidor.LatenciaLecturaMs.Value:N2} ms"
+                                                : "N/D")
+                                        </strong>
+
+                                        <br />
+
+                                        <strong>
+                                            Escritura:
+                                            @(servidor.LatenciaEscrituraMs.HasValue
+                                                ? $"{servidor.LatenciaEscrituraMs.Value:N2} ms"
+                                                : "N/D")
+                                        </strong>
+
+                                        <br />
+
+                                        <span class="semaphore @(
+                                            servidor.EstadoIO == "Verde" ? "semaphore-green" :
+                                            servidor.EstadoIO == "Amarillo" ? "semaphore-yellow" :
+                                            servidor.EstadoIO == "Rojo" ? "semaphore-red" :
+                                            "semaphore-unknown")">
+                                            â— @servidor.EstadoIO
+                                        </span>
+                                    </div>
+
+                                </div>
+                            </div>
+
+                            <p>
+                                <strong>Hora de arranque:</strong>
+                                @(servidor.HoraArranque?.ToString("dd/MM/yyyy HH:mm")
+                                    ?? "Pendiente de consulta")
+                            </p>
+
+                            @{
+                                var health = servidor.HealthScore;
+                                var healthClass = "health-unknown";
+                                var fillClass = "";
+                                var healthLabel = "Sin datos";
+                                var healthWidth = 0;
+
+                                if (health.HasValue)
+                                {
+                                    healthWidth = (int)Math.Clamp(health.Value, 0, 100);
+
+                                    if (health.Value >= 80)
+                                    {
+                                        healthClass = "health-healthy";
+                                        fillClass = "health-fill-healthy";
+                                        healthLabel = "Saludable";
+                                    }
+                                    else if (health.Value >= 50)
+                                    {
+                                        healthClass = "health-warning";
+                                        fillClass = "health-fill-warning";
+                                        healthLabel = "PrecauciÃ³n";
+                                    }
+                                    else
+                                    {
+                                        healthClass = "health-critical";
+                                        fillClass = "health-fill-critical";
+                                        healthLabel = "CrÃ­tico";
+                                    }
+                                }
+                            }
+
+                            <!-- Health Score -->
+                            <div class="health-card">
+
+                                <div class="health-header">
+                                    <strong>Health Score</strong>
+
+                                    <span class="health-score @healthClass">
+                                        @(health.HasValue
+                                            ? $"{health.Value:N0}/100"
+                                            : "N/D")
+                                    </span>
+                                </div>
+
+                                <div class="health-bar">
+                                    <div class="health-fill @fillClass"
+                                         style="width: @(healthWidth)%;">
+                                    </div>
+                                </div>
+
+                                <p class="@healthClass">
+                                    <strong>Estado:</strong> @healthLabel
+                                </p>
+
+                            </div>
+
+                        </article>
+                    }
+
+                </section>
+            }
+            else
+            {
+                <section class="overview-card">
+                    <h3>No hay instancias registradas</h3>
+                    <p>Registra un servidor para comenzar a consultar sus mÃ©tricas.</p>
+                    <a href="/Servidores/Index">Ir a servidores</a>
+                </section>
+            }
+
+            <!-- Historial de monitoreo -->
+            <section id="historial">
+
+                <h2>Historial de monitoreo</h2>
+
+                <p>Ãšltimos 10 registros de actividad de las instancias.</p>
+
+                <div class="history-card">
+
+                    @if (ViewBag.HistorialMonitoreo != null &&
+                         ViewBag.HistorialMonitoreo.Count > 0)
+                    {
+                        <div class="history-table-container">
+
+                            <table class="history-table">
+
+                                <thead>
+                                    <tr>
+                                        <th>Instancia</th>
+                                        <th>Fecha y hora</th>
+                                        <th>Estado</th>
+                                        <th>Health Score</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody>
+                                    @foreach (var registro in ViewBag.HistorialMonitoreo)
+                                    {
+                                        <tr>
+                                            <td>
+                                                @registro.InstanciaServidor.Alias
+                                            </td>
+
+                                            <td>
+                                                @registro.FechaChequeo.ToString("dd/MM/yyyy HH:mm:ss")
+                                            </td>
+
+                                            <td>
+                                                @if (registro.Estado == "Conectado")
+                                                {
+                                                    <span class="status-connected">
+                                                        â— Conectado
+                                                    </span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="status-disconnected">
+                                                        â— Desconectado
+                                                    </span>
+                                                }
+                                            </td>
+
+                                            <td>
+                                                @(registro.HealthScore?.ToString("N0") ?? "N/D")/100
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+
+                            </table>
+
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="history-empty">
+                            <p>AÃºn no hay registros de monitoreo.</p>
+                        </div>
+                    }
+
+                </div>
+
+            </section>
+
+        </section>
+
+        <script>
+            // Actualizar el Dashboard cada 30 segundos.
+            setInterval(function () {
+                window.location.reload();
+            }, 30000);
+        </script>
+
+    </main>
+
+    <script src="~/js/paginas-recientes.js"></script>
+
+</body>
+</html>
+

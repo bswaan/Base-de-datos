@@ -1,0 +1,47 @@
+﻿
+@model MAJ_DB.ViewModels.UsuarioFormViewModel
+@{
+    ViewData["Title"] = Model.IdUsuario == 0 ? "Nuevo usuario" : "Editar usuario";
+    Layout = "_U6Layout";
+    var roles = (List<MAJ_DB.Models.Rol>)ViewBag.Roles;
+    var instancias = (List<MAJ_DB.Models.InstanciaServidor>)ViewBag.Instancias;
+}
+
+<section class="u6-card">
+    <form asp-action="Formulario" method="post">
+        <input type="hidden" asp-for="IdUsuario" />
+        <label asp-for="Nombre">Nombre</label>
+        <input asp-for="Nombre" />
+        <span asp-validation-for="Nombre"></span>
+        <label asp-for="Correo">Correo</label>
+        <input asp-for="Correo" />
+        <span asp-validation-for="Correo"></span>
+        <label asp-for="Password">@(Model.IdUsuario == 0 ? "Contraseña" : "Nueva contraseña (vacía para no cambiarla)")</label>
+        <input asp-for="Password" autocomplete="new-password" />
+        <span asp-validation-for="Password"></span>
+        <label asp-for="IdRol">Rol</label>
+        <select asp-for="IdRol">
+            <option value="0">Sin rol</option>
+            @foreach (var r in roles)
+            {
+                <option value="@r.IdRol">@r.Nombre</option>
+            }
+        </select>
+        <label asp-for="FechaExpiracion">Fecha de expiración del rol y permisos (opcional)</label>
+        <input asp-for="FechaExpiracion" />
+
+        <h3>Permisos por instancia</h3>
+        <table class="u6-table">
+            <tr><th>Instancia</th><th>Ver</th><th>Administrar</th></tr>
+            @foreach (var i in instancias)
+            {
+                <tr>
+                    <td>@i.Alias</td>
+                    <td><input type="checkbox" name="Ver" value="@i.IdInstancia" checked="@Model.Ver.Contains(i.IdInstancia)" /></td>
+                    <td><input type="checkbox" name="Administrar" value="@i.IdInstancia" checked="@Model.Administrar.Contains(i.IdInstancia)" /></td>
+                </tr>
+            }
+        </table>
+        <p><button type="submit">Guardar</button> <a asp-action="Index">Cancelar</a></p>
+    </form>
+</section>

@@ -1,0 +1,25 @@
+﻿
+@model List<MAJ_DB.Models.Actividad>
+@{
+    ViewData["Title"] = "Bitácora de actividad";
+    Layout = "_U6Layout";
+}
+
+<section class="u6-card">
+    <form method="get" asp-action="Bitacora">
+        <input name="busqueda" value="@ViewBag.Busqueda" placeholder="Buscar por correo o acción" />
+        <button type="submit">Buscar</button>
+    </form>
+    <table class="u6-table">
+        <tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Detalle</th></tr>
+        @foreach (var a in Model)
+        {
+            <tr>
+                <td>@DateTime.SpecifyKind(a.Fecha, DateTimeKind.Utc).ToLocalTime().ToString("dd/MM/yyyy HH:mm:ss")</td>
+                <td>@a.Usuario</td>
+                <td>@a.Accion</td>
+                <td>@a.Detalle</td>
+            </tr>
+        }
+    </table>
+</section>

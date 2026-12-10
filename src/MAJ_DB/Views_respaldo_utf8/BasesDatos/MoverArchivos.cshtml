@@ -1,0 +1,287 @@
+﻿
+@model MAJ_DB.Models.ViewModels.MoverArchivosViewModel
+
+@{
+    ViewData["Title"] = "Mover archivos";
+}
+
+<div class="container-fluid">
+
+    @if (TempData["MensajeMovimiento"] != null)
+    {
+        <div class="alert alert-success">
+            @TempData["MensajeMovimiento"]
+        </div>
+    }
+
+    <div class="mb-4">
+        <h2>Mover archivos de base de datos</h2>
+
+        <p class="text-muted">
+            Servidor: <strong>@Model.AliasServidor</strong>
+        </p>
+
+        <p>
+            Consulta los archivos fÃ­sicos, prepara su nueva ubicaciÃ³n
+            y recupera operaciones incompletas cuando sea necesario.
+        </p>
+    </div>
+
+    <div class="card shadow-sm border-0 rounded-4 p-4 mb-4">
+
+        <h4 class="mb-3">Seleccionar base de datos</h4>
+
+        <form asp-controller="BasesDatos"
+              asp-action="MoverArchivos"
+              method="get">
+
+            <input type="hidden"
+                   name="id"
+                   value="@Model.IdInstancia" />
+
+            <div class="mb-3">
+                <label class="form-label">
+                    Base de datos
+                </label>
+
+                <select name="nombreBaseDatos"
+                        class="form-select"
+                        required>
+
+                    <option value="">
+                        Selecciona una base de datos
+                    </option>
+
+                    @foreach (var baseDatos in Model.BasesDatosDisponibles)
+                    {
+                        <option value="@baseDatos"
+                                selected="@(Model.NombreBaseDatos == baseDatos)">
+                            @baseDatos
+                        </option>
+                    }
+                </select>
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+                Consultar archivos
+            </button>
+
+        </form>
+
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.NombreBaseDatos))
+    {
+        <div class="card shadow-sm border-0 rounded-4 p-4">
+
+            <h4 class="mb-3">Archivos encontrados</h4>
+
+            <p class="text-muted">
+                Base de datos:
+                <strong>@Model.NombreBaseDatos</strong>
+            </p>
+
+            @if (Model.Archivos.Any())
+            {
+                <div class="table-responsive">
+
+                    <table class="table table-hover align-middle">
+
+                        <thead class="table-light">
+                            <tr>
+                                <th>Nombre lÃ³gico</th>
+                                <th>Tipo</th>
+                                <th>Ruta actual</th>
+                                <th>Nueva ruta propuesta</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @foreach (var archivo in Model.Archivos)
+                            {
+                                <tr>
+                                    <td>@archivo.NombreLogico</td>
+
+                                    <td>@archivo.TipoArchivo</td>
+
+                                    <td>
+                                        <small>@archivo.RutaActual</small>
+                                    </td>
+
+                                    <td>
+                                        <small>@archivo.NuevaRuta</small>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+
+                    </table>
+
+                </div>
+            }
+
+            @if (Model.OperacionPreparada)
+            {
+                <div class="alert alert-warning mt-3">
+
+                    <strong>Movimiento preparado.</strong>
+
+                    <p class="mt-2">
+                        @Model.Mensaje
+                    </p>
+
+                    <p class="mb-0">
+                        La base de datos estÃ¡ fuera de lÃ­nea.
+                        Copia todos los archivos a
+                        <strong>C:\SQLData</strong>, conservando
+                        exactamente sus nombres.
+                    </p>
+
+                    <hr />
+
+                    <strong>Importante:</strong>
+                    Conserva los archivos originales. No los elimines
+                    hasta confirmar que la base funciona correctamente.
+                </div>
+
+                <form asp-controller="BasesDatos"
+                      asp-action="CompletarMovimiento"
+                      method="post"
+                      class="mb-3"
+                      onsubmit="return confirm('Â¿Ya copiaste todos los archivos a C:\\SQLData y verificaste que existen? La aplicaciÃ³n intentarÃ¡ activar la base de datos.');">
+
+                    @Html.AntiForgeryToken()
+
+                    <input type="hidden"
+                           name="idInstancia"
+                           value="@Model.IdInstancia" />
+
+                    <input type="hidden"
+                           name="nombreBaseDatos"
+                           value="@Model.NombreBaseDatos" />
+
+                    <button type="submit"
+                            class="btn btn-success">
+
+                        Completar movimiento y activar base de datos
+
+                    </button>
+
+                </form>
+
+                <form asp-controller="BasesDatos"
+                      asp-action="RecuperarMovimiento"
+                      method="post"
+                      onsubmit="return confirm('Â¿Deseas cancelar el movimiento y recuperar la base usando sus rutas originales? No se eliminarÃ¡n archivos.');">
+
+                    @Html.AntiForgeryToken()
+
+                    <input type="hidden"
+                           name="idInstancia"
+                           value="@Model.IdInstancia" />
+
+                    <input type="hidden"
+                           name="nombreBaseDatos"
+                           value="@Model.NombreBaseDatos" />
+
+                    <button type="submit"
+                            class="btn btn-outline-danger">
+
+                        Recuperar usando las rutas originales
+
+                    </button>
+
+                </form>
+            }
+            else if (Model.Archivos.Any())
+            {
+                <div class="alert alert-info mt-3">
+
+                    Esta pantalla solamente consulta y propone las nuevas
+                    rutas. TodavÃ­a no se ha movido ningÃºn archivo.
+
+                </div>
+
+                <form asp-controller="BasesDatos"
+                      asp-action="PrepararMovimiento"
+                      method="post"
+                      class="mt-3"
+                      onsubmit="return confirm('La base de datos quedarÃ¡ fuera de lÃ­nea. Â¿Deseas continuar?');">
+
+                    @Html.AntiForgeryToken()
+
+                    <input type="hidden"
+                           name="idInstancia"
+                           value="@Model.IdInstancia" />
+
+                    <input type="hidden"
+                           name="nombreBaseDatos"
+                           value="@Model.NombreBaseDatos" />
+
+                    <button type="submit"
+                            class="btn btn-warning">
+
+                        Preparar movimiento
+
+                    </button>
+
+                </form>
+            }
+            else if (!string.IsNullOrWhiteSpace(Model.Mensaje))
+            {
+                <div class="alert alert-danger mt-3">
+
+                    <strong>Movimiento pendiente de revisiÃ³n.</strong>
+
+                    <p class="mt-2 mb-0">
+                        @Model.Mensaje
+                    </p>
+
+                </div>
+
+                <form asp-controller="BasesDatos"
+                      asp-action="RecuperarMovimiento"
+                      method="post"
+                      onsubmit="return confirm('Se intentarÃ¡ recuperar la base usando sus rutas originales. Si faltan archivos originales, la operaciÃ³n serÃ¡ rechazada. Â¿Deseas continuar?');">
+
+                    @Html.AntiForgeryToken()
+
+                    <input type="hidden"
+                           name="idInstancia"
+                           value="@Model.IdInstancia" />
+
+                    <input type="hidden"
+                           name="nombreBaseDatos"
+                           value="@Model.NombreBaseDatos" />
+
+                    <button type="submit"
+                            class="btn btn-outline-danger">
+
+                        Intentar recuperar movimiento
+
+                    </button>
+
+                </form>
+            }
+            else
+            {
+                <div class="alert alert-secondary mt-3">
+                    No se encontraron archivos para mostrar.
+                </div>
+            }
+
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-secondary">
+
+            Selecciona una base de datos y pulsa
+            <strong>Consultar archivos</strong>
+            para visualizar sus archivos fÃ­sicos.
+
+        </div>
+    }
+
+</div>
+

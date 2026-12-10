@@ -1,0 +1,438 @@
+﻿
+@model IEnumerable<MAJ_DB.Models.HistorialMonitoreo>
+
+@{
+    ViewData["Title"] = "Monitoreo";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>MAJDB | Monitoreo</title>
+
+<link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
+<link rel="icon" type="image/png" href="~/images/logo.png" asp-append-version="true" />
+    <style>
+        .monitoring-content {
+            padding: 25px;
+        }
+
+        .monitoring-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 18px;
+            margin: 25px 0;
+        }
+
+        .summary-card {
+            background: white;
+            padding: 22px;
+            border: 1px solid #C8D4DF;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.04);
+        }
+
+        .summary-card small {
+            display: block;
+            color: #526579;
+            margin-bottom: 10px;
+        }
+
+        .summary-card strong {
+            font-size: 28px;
+            color: #5275FF;
+        }
+
+        .monitoring-table-card {
+            background: white;
+            padding: 24px;
+            border: 1px solid #C8D4DF;
+            border-radius: 18px;
+            margin-top: 20px;
+        }
+
+        .table-container {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        .monitoring-table {
+            width: 100%;
+            min-width: 1250px;
+            border-collapse: collapse;
+        }
+
+        .monitoring-table th,
+        .monitoring-table td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #E1E7ED;
+            white-space: nowrap;
+        }
+
+        .monitoring-table th {
+            background: #F4F8FF;
+            color: #526579;
+        }
+
+        .monitoring-table tbody tr:hover {
+            background: #F8FAFF;
+        }
+
+        .connected {
+            color: #16864A;
+            font-weight: bold;
+        }
+
+        .disconnected {
+            color: #D93636;
+            font-weight: bold;
+        }
+
+        .empty-message {
+            padding: 30px;
+            text-align: center;
+            color: #526579;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-top: 20px;
+            padding: 12px 18px;
+            background: #5275FF;
+            color: white;
+            text-decoration: none;
+            border-radius: 9px;
+        }
+
+        .back-link:hover {
+            background: #3D60E8;
+        }
+
+        .alert-success {
+            background: #E8F7EE;
+            color: #16864A;
+            padding: 15px;
+            border-radius: 9px;
+            margin: 15px 0;
+        }
+
+        .alert-error {
+            background: #FDECEC;
+            color: #D93636;
+            padding: 15px;
+            border-radius: 9px;
+            margin: 15px 0;
+        }
+
+        .monitoring-table-card button {
+            background: #5275FF;
+            color: white;
+            border: none;
+            padding: 11px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .monitoring-table-card button:hover {
+            background: #3D60E8;
+        }
+    </style>
+</head>
+
+<body>
+
+    <main class="dashboard">
+
+        <aside class="sidebar">
+
+            <div class="sidebar-logo">
+                <img src="~/images/logo.png"
+                     alt="Logo MAJ_DB"
+                     class="logo-img" />
+
+                <h2>MAJDB</h2>
+            </div>
+
+           <nav class="sidebar-menu">
+                <a href="/Home/Index" >Panel principal</a>
+                <a href="/Servidores/Index">Servidores</a>
+                <a href="/BasesDatos/Index">Bases de datos</a>
+                <a href="/Consultas/Index">Consultas</a>
+                <a href="/Respaldos/Index">Respaldos</a>
+                <a href="/Monitoreo/Index"class="active">Monitoreo</a>
+                <a href="/Errores/Index">Errores y alertas</a>
+                <a href="/Analisis/Index">Gráficas y trazas</a>
+
+<a href="/Usuarios/Bitacora"
+   class="@(ViewContext.RouteData.Values["controller"]?.ToString() == "Usuarios" &&
+             ViewContext.RouteData.Values["action"]?.ToString() == "Bitacora" ? "active" : "")">
+    Bitácora
+</a>
+                @if (User.IsInRole("Administrador")) { <a href="/Usuarios/Index">Usuarios</a> }
+     <a href="/Configuracion/Index">Configuración</a>
+            </nav>
+
+        </aside>
+
+        <section class="main-content">
+
+            <header class="topbar">
+                <h1>Monitoreo</h1>
+
+                          <div class="user-info">
+    @await Component.InvokeAsync("Notificaciones")
+
+    <div class="user-details">
+        <span class="user-name">@User.Identity?.Name</span>
+
+        @if (User.IsInRole("Administrador"))
+        {
+            <span class="user-role admin">Administrador</span>
+        }
+        else
+        {
+            <span class="user-role usuario">Usuario</span>
+        }
+    </div>
+
+    <form asp-controller="Account"
+          asp-action="Logout"
+          method="post">
+        <button type="submit">Cerrar sesión</button>
+    </form>
+</div>
+            </header>
+
+            <section class="monitoring-content">
+
+                <section class="welcome">
+                    <h2>Historial de monitoreo</h2>
+
+                    <p>
+                        Consulta el estado y el historial de actividad
+                        de las instancias registradas en MAJDB.
+                    </p>
+                </section>
+
+                <!-- Resumen -->
+                <section class="monitoring-summary">
+
+                    <article class="summary-card">
+                        <small>Total de registros</small>
+                        <strong>@ViewBag.TotalRegistros</strong>
+                    </article>
+
+                    <article class="summary-card">
+                        <small>Registros conectados</small>
+                        <strong>@ViewBag.Conectados</strong>
+                    </article>
+
+                    <article class="summary-card">
+                        <small>Registros desconectados</small>
+                        <strong>@ViewBag.Desconectados</strong>
+                    </article>
+
+                </section>
+
+                <!-- Mensajes de resultado -->
+                @if (TempData["Mensaje"] != null)
+                {
+                    <div class="alert-success">
+                        @TempData["Mensaje"]
+                    </div>
+                }
+
+                @if (TempData["Error"] != null)
+                {
+                    <div class="alert-error">
+                        @TempData["Error"]
+                    </div>
+                }
+
+                <!-- Registro manual de métricas -->
+                <section class="monitoring-table-card">
+
+                    <h2>Registrar métricas</h2>
+
+                    <p>
+                        Selecciona una instancia para consultar y guardar
+                        sus métricas de rendimiento.
+                    </p>
+
+                    @if (ViewBag.Instancias != null &&
+                         ((IEnumerable<MAJ_DB.Models.InstanciaServidor>)ViewBag.Instancias).Any())
+                    {
+                        @foreach (var instancia in
+                            (IEnumerable<MAJ_DB.Models.InstanciaServidor>)ViewBag.Instancias)
+                        {
+                            <div style="display:flex; justify-content:space-between;
+                                        align-items:center; gap:15px; padding:15px 0;
+                                        border-bottom:1px solid #E1E7ED;">
+
+                                <div>
+                                    <strong>@instancia.Alias</strong>
+                                    <div style="color:#526579;">
+                                        @instancia.Servidor
+                                    </div>
+                                </div>
+
+                                <form asp-controller="Monitoreo"
+                                      asp-action="RegistrarMetricas"
+                                      method="post">
+
+                                    @Html.AntiForgeryToken()
+
+                                    <input type="hidden"
+                                           name="id"
+                                           value="@instancia.IdInstancia" />
+
+                                    <button type="submit">
+                                        Registrar métricas
+                                    </button>
+                                </form>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <p>No hay instancias habilitadas para monitoreo.</p>
+                    }
+
+                </section>
+
+                <!-- Tabla de historial -->
+                <section class="monitoring-table-card">
+
+                    <h2>Actividad de las instancias</h2>
+
+                    <p>Últimos 100 registros de monitoreo.</p>
+
+                    @if (Model.Any())
+                    {
+                        <div class="table-container">
+
+                            <table class="monitoring-table">
+
+                                <thead>
+                                    <tr>
+                                        <th>Instancia</th>
+                                        <th>Fecha y hora</th>
+                                        <th>Estado</th>
+                                        <th>Health Score</th>
+                                        <th>CPU (%)</th>
+                                        <th>Memoria SQL (MB)</th>
+                                        <th>RAM total (MB)</th>
+                                        <th>RAM disponible (MB)</th>
+                                        <th>Almacenamiento asignado (MB)</th>
+                                        <th>Almacenamiento disponible (MB)</th>
+                                        <th>Lectura (ms)</th>
+                                        <th>Escritura (ms)</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody>
+
+                                    @foreach (var registro in Model)
+                                    {
+                                        <tr>
+                                            <td>
+                                                @(registro.InstanciaServidor?.Alias
+                                                    ?? "Instancia no disponible")
+                                            </td>
+
+                                            <td>
+                                                @registro.FechaChequeo.ToString(
+                                                    "dd/MM/yyyy HH:mm:ss")
+                                            </td>
+
+                                            <td>
+                                                @if (registro.Estado == "Conectado")
+                                                {
+                                                    <span class="connected">
+                                                        ● Conectado
+                                                    </span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="disconnected">
+                                                        ● Desconectado
+                                                    </span>
+                                                }
+                                            </td>
+
+                                            <td>
+                                                @(registro.HealthScore?.ToString("N0") ?? "N/D")/100
+                                            </td>
+
+                                            <td>
+                                                @(registro.UsoCpuPorcentaje?.ToString("N2") ?? "N/D")
+                                            </td>
+
+                                            <td>
+                                                @(registro.MemoriaSqlMB?.ToString("N2") ?? "N/D")
+                                            </td>
+
+                                            <td>
+                                                @(registro.RAMTotalMB?.ToString("N2") ?? "N/D")
+                                            </td>
+
+                                            <td>
+                                                @(registro.RAMDisponibleMB?.ToString("N2") ?? "N/D")
+                                            </td>
+
+                                            <td>
+                                                @(registro.AlmacenamientoAsignadoMB?.ToString("N2") ?? "N/D")
+                                            </td>
+
+                                            <td>
+                                                @(registro.AlmacenamientoDisponibleMB?.ToString("N2") ?? "N/D")
+                                            </td>
+
+                                            <td>
+                                                @(registro.LatenciaLecturaMs?.ToString("N2") ?? "N/D")
+                                            </td>
+
+                                            <td>
+                                                @(registro.LatenciaEscrituraMs?.ToString("N2") ?? "N/D")
+                                            </td>
+                                        </tr>
+                                    }
+
+                                </tbody>
+
+                            </table>
+
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="empty-message">
+                            <h3>Sin registros de monitoreo</h3>
+                            <p>
+                                Todavía no existen registros de actividad
+                                para mostrar.
+                            </p>
+                        </div>
+                    }
+
+                </section>
+
+                <a href="/Home/Index" class="back-link">
+                    Volver al panel principal
+                </a>
+
+            </section>
+
+        </section>
+
+    </main>
+
+    <script src="~/js/paginas-recientes.js"></script>
+
+</body>
+</html>
